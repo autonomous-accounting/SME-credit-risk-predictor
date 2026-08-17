@@ -27,3 +27,6 @@ Thumbs.db
 # Documents
 docs/
 
+# CatBoost training logs
+catboost_info/
+
