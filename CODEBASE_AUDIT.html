@@ -1,0 +1,656 @@
+<title>SME Credit Risk Codebase Audit</title>
+<style>
+:root {
+  --paper: #F5F6F3;
+  --panel: #FFFFFF;
+  --panel-alt: #ECEEE9;
+  --ink: #17211E;
+  --ink-2: #3D4A45;
+  --ink-3: #6E7A74;
+  --rule: #D3D8D1;
+  --rule-strong: #B4BCB6;
+  --seal: #0E5A50;
+  --seal-soft: #E2EEEA;
+  --crit: #9E2430;
+  --high: #A85E15;
+  --med: #6E6416;
+  --low: #40626E;
+  --crit-bg: #F7E6E7;
+  --high-bg: #F9ECDD;
+  --med-bg: #F2F0DC;
+  --low-bg: #E5EDF0;
+  --shadow: 0 1px 0 rgba(23,33,30,.06), 0 1px 3px rgba(23,33,30,.05);
+  --display: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --body: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #101614;
+    --panel: #172120;
+    --panel-alt: #1E2A28;
+    --ink: #E6EBE8;
+    --ink-2: #BCC6C1;
+    --ink-3: #8B9791;
+    --rule: #2C3A37;
+    --rule-strong: #3E4F4B;
+    --seal: #58BFAC;
+    --seal-soft: #14302B;
+    --crit: #F0929A;
+    --high: #E9AE6E;
+    --med: #CFC377;
+    --low: #96BCC9;
+    --crit-bg: #2E1619;
+    --high-bg: #2C2015;
+    --med-bg: #262415;
+    --low-bg: #16242A;
+    --shadow: 0 1px 0 rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #101614;
+  --panel: #172120;
+  --panel-alt: #1E2A28;
+  --ink: #E6EBE8;
+  --ink-2: #BCC6C1;
+  --ink-3: #8B9791;
+  --rule: #2C3A37;
+  --rule-strong: #3E4F4B;
+  --seal: #58BFAC;
+  --seal-soft: #14302B;
+  --crit: #F0929A;
+  --high: #E9AE6E;
+  --med: #CFC377;
+  --low: #96BCC9;
+  --crit-bg: #2E1619;
+  --high-bg: #2C2015;
+  --med-bg: #262415;
+  --low-bg: #16242A;
+  --shadow: 0 1px 0 rgba(0,0,0,.3);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 17px;
+  line-height: 1.62;
+  margin: 0;
+  padding: 0 20px 96px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 860px; margin: 0 auto; }
+
+/* ---------- masthead ---------- */
+.masthead {
+  border-bottom: 2px solid var(--ink);
+  padding: 56px 0 20px;
+  margin-bottom: 40px;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--seal);
+  margin: 0 0 18px;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(30px, 5.2vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.standfirst {
+  font-size: 19px;
+  color: var(--ink-2);
+  margin: 0 0 28px;
+  max-width: 62ch;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.meta b { color: var(--ink-2); font-weight: 600; }
+
+/* ---------- headings ---------- */
+h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: -.018em;
+  line-height: 1.2;
+  margin: 60px 0 6px;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule-strong);
+  text-wrap: balance;
+}
+h2 .num {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  color: var(--seal);
+  display: block;
+  margin-bottom: 10px;
+}
+h3 {
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 18px;
+  letter-spacing: -.01em;
+  margin: 34px 0 8px;
+}
+h4 {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 26px 0 8px;
+}
+p { margin: 0 0 16px; max-width: 68ch; }
+ul, ol { margin: 0 0 16px; padding-left: 22px; max-width: 68ch; }
+li { margin-bottom: 7px; }
+a { color: var(--seal); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--seal); outline-offset: 2px; border-radius: 2px; }
+strong { font-weight: 700; }
+code {
+  font-family: var(--mono);
+  font-size: .84em;
+  background: var(--panel-alt);
+  padding: 1px 5px;
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* ---------- verdict ---------- */
+.verdict {
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--seal);
+  padding: 26px 28px 10px;
+  box-shadow: var(--shadow);
+  margin-bottom: 8px;
+}
+.verdict h4 { margin-top: 0; color: var(--seal); }
+.verdict p:last-child { margin-bottom: 16px; }
+
+/* ---------- tables ---------- */
+.tablewrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--rule); background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-family: var(--display); }
+caption {
+  caption-side: bottom;
+  text-align: left;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  padding: 10px 14px;
+  border-top: 1px solid var(--rule);
+  line-height: 1.5;
+}
+th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--rule-strong);
+  white-space: nowrap;
+}
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  color: var(--ink-2);
+}
+tbody tr:last-child td { border-bottom: none; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 13px; }
+td.name { color: var(--ink); font-weight: 550; }
+tr.mark td { background: var(--seal-soft); }
+tr.mark td.name { color: var(--ink); font-weight: 700; }
+
+/* ---------- findings ---------- */
+.register { display: flex; flex-direction: column; gap: 14px; margin: 26px 0 8px; }
+.finding {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: 18px 20px 4px;
+  box-shadow: var(--shadow);
+}
+.fhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.fid {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--ink-3);
+}
+.ftitle {
+  font-family: var(--display);
+  font-weight: 650;
+  font-size: 17px;
+  letter-spacing: -.012em;
+  color: var(--ink);
+  flex: 1 1 320px;
+  line-height: 1.3;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.tag.critical { color: var(--crit); background: var(--crit-bg); }
+.tag.high     { color: var(--high); background: var(--high-bg); }
+.tag.medium   { color: var(--med);  background: var(--med-bg); }
+.tag.low      { color: var(--low);  background: var(--low-bg); }
+.finding p { font-size: 16px; margin-bottom: 12px; }
+.loc {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+  border-top: 1px dotted var(--rule-strong);
+  padding: 9px 0 12px;
+  margin-top: 2px;
+  word-break: break-word;
+}
+.loc b { color: var(--ink-2); font-weight: 600; }
+
+/* ---------- misc blocks ---------- */
+.callout {
+  border-left: 3px solid var(--rule-strong);
+  padding: 2px 0 2px 18px;
+  margin: 0 0 20px;
+  color: var(--ink-2);
+}
+.callout p:last-child { margin-bottom: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin: 0 0 24px; }
+.stat { background: var(--panel); padding: 16px 18px; }
+.stat .v { font-family: var(--mono); font-size: 25px; font-weight: 600; color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .k { font-family: var(--display); font-size: 12px; color: var(--ink-3); margin-top: 4px; line-height: 1.35; }
+.stat.bad .v { color: var(--crit); }
+.stat.good .v { color: var(--seal); }
+
+ol.steps { counter-reset: step; list-style: none; padding-left: 0; max-width: 68ch; }
+ol.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 42px;
+  margin-bottom: 18px;
+}
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 1px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--seal);
+  background: var(--seal-soft);
+  border: 1px solid var(--seal);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+ol.steps b { font-family: var(--display); font-size: 16px; }
+
+footer {
+  margin-top: 64px;
+  padding-top: 20px;
+  border-top: 2px solid var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+@media (max-width: 620px) {
+  body { font-size: 16px; padding: 0 16px 64px; }
+  .masthead { padding-top: 36px; }
+  .finding { padding: 16px 16px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div class="wrap">
+
+<header class="masthead">
+  <p class="eyebrow">Technical audit · read-only · no files modified</p>
+  <h1>SME Credit Risk Codebase Audit</h1>
+  <p class="standfirst">A full review of the pipeline, data, and research claims behind <em>SME Sector Credit Risk Prediction and Loan Default Trend Analysis in the Sri Lankan Banking Industry</em> — from the raw CSVs to the results that would go in the dissertation.</p>
+  <div class="meta">
+    <span><b>Repo</b> SME-credit-risk-predictor</span>
+    <span><b>Branch</b> main @ 96f2af7</span>
+    <span><b>Date</b> 17 Aug 2026</span>
+    <span><b>Scope</b> 6 notebooks · 4 raw datasets · docs · plan</span>
+  </div>
+</header>
+
+<div class="verdict">
+  <h4>Verdict</h4>
+  <p>The engineering is sound in most places — the dual-track preprocessing, the leakage column drop, the ablation loop and the vaulted test set are all real, defensible choices, and there is genuinely more here than many MSc projects have at this stage. Two problems, though, sit underneath everything else and neither is fixable by writing more model code.</p>
+  <p><strong>First: the dataset labels itself.</strong> Both "real" CSVs are explicitly synthetic, and one of the dropped columns — <code>estimated_probability_of_default</code> — is the generator that produced <code>default_status</code>. I benchmarked it: on the test split that shipped column scores ROC-AUC 0.7989 / PR-AUC 0.4314. The champion calibrated CatBoost, using 69 features, scores 0.7985 / 0.3853. Fifteen model-and-feature-set combinations have converged on the ceiling the data generator set, and the best of them is still slightly worse than the generator itself. A seven-feature logistic regression I fitted in one line reaches PR-AUC 0.4216 — better than the champion. There is no headroom left in this data for a model-comparison results chapter.</p>
+  <p><strong>Second: three of the six proposal objectives currently have no output.</strong> Objective 1 (default patterns and trends) has zero figures — <code>01_eda.ipynb</code> contains no plots at all and <code>reports/figures/</code> is empty. Objective 6 (SHAP interpretability) exists as one unexecuted cell that depends on variables living in another notebook's kernel. And the evaluation reports only ROC-AUC, PR-AUC and Brier — no recall, confusion matrix, KS, Gini, threshold policy or risk tiers, all of which the README and Implementation Plan promise.</p>
+  <p>Everything below is the detail: what I verified, what is wrong, and the order I would fix it in.</p>
+</div>
+
+<h2><span class="num">Section 01</span>The performance ceiling</h2>
+
+<p>This is the finding that should reshape the dissertation, so it goes first. I re-ran the comparisons directly against the raw data to check it rather than trusting the notebook outputs.</p>
+
+<div class="stats">
+  <div class="stat"><div class="v">0.7989</div><div class="k">Test ROC-AUC of the <em>shipped</em> PD column</div></div>
+  <div class="stat bad"><div class="v">0.7985</div><div class="k">Test ROC-AUC of the champion CatBoost</div></div>
+  <div class="stat bad"><div class="v">&minus;0.046</div><div class="k">Champion PR-AUC vs. shipped PD</div></div>
+  <div class="stat"><div class="v">13.1%</div><div class="k">Overall default rate (1,311 / 10,000)</div></div>
+</div>
+
+<div class="tablewrap">
+<table>
+  <caption>All figures computed on the same 1,486-row test split. The seven features are repayment score, average and count of delinquency, DSCR, previous default, restructuring, and total external risk.</caption>
+  <thead><tr><th>Predictor</th><th class="n">Test ROC-AUC</th><th class="n">Test PR-AUC</th><th class="n">Test Brier</th></tr></thead>
+  <tbody>
+    <tr><td class="name"><code>estimated_probability_of_default</code> — shipped with the dataset, dropped as leakage</td><td class="n">0.7989</td><td class="n">0.4314</td><td class="n">0.0918</td></tr>
+    <tr class="mark"><td class="name">Calibrated CatBoost, FS3, 69 features — the project champion</td><td class="n">0.7985</td><td class="n">0.3853</td><td class="n">0.0938</td></tr>
+    <tr><td class="name">Logistic regression, 7 hand-picked features</td><td class="n">0.7888</td><td class="n">0.4216</td><td class="n">—</td></tr>
+    <tr><td class="name">Logistic regression, <code>repayment_score_12m</code> alone</td><td class="n">0.7774</td><td class="n">0.3881</td><td class="n">—</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<p>Read the second and third rows together. A model with ten times the features, gradient boosting, early stopping and isotonic calibration does not beat a seven-variable logistic regression on the metric the project optimises for. That is not a bug in the modelling — it is the signature of a dataset whose labels were generated from a smooth, largely additive function of a handful of columns. The models have recovered the generator, which is the best they can do.</p>
+
+<h3>What the ablation table actually shows</h3>
+
+<div class="tablewrap">
+<table>
+  <caption>Selected rows from the 15-row ablation in 04_ml_models.ipynb, cell 10. Full table is in the notebook output.</caption>
+  <thead><tr><th>Feature set</th><th>Model</th><th class="n">Val ROC-AUC</th><th class="n">Val PR-AUC</th><th class="n">Val Brier</th></tr></thead>
+  <tbody>
+    <tr class="mark"><td>FS3 Macro</td><td class="name">CatBoost</td><td class="n">0.8248</td><td class="n">0.4958</td><td class="n">0.1630</td></tr>
+    <tr><td>FS3 Macro</td><td class="name">Logistic Regression</td><td class="n">0.8220</td><td class="n">0.4868</td><td class="n">0.1681</td></tr>
+    <tr><td>FS2 Behavioral</td><td class="name">CatBoost</td><td class="n">0.8231</td><td class="n">0.4834</td><td class="n">0.1645</td></tr>
+    <tr><td>FS3 Macro</td><td class="name">LightGBM</td><td class="n">0.8177</td><td class="n">0.4783</td><td class="n">0.0866</td></tr>
+    <tr><td>FS3 Macro</td><td class="name">Random Forest</td><td class="n">0.8168</td><td class="n">0.4513</td><td class="n">0.1240</td></tr>
+    <tr><td>FS1 Baseline</td><td class="name">CatBoost</td><td class="n">0.7378</td><td class="n">0.3073</td><td class="n">0.2059</td></tr>
+    <tr><td>FS1 Baseline</td><td class="name">XGBoost</td><td class="n">0.7094</td><td class="n">0.2818</td><td class="n">0.1020</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<p>Three things stand out. <strong>The spread between model families is ~0.045 PR-AUC</strong> — smaller than the sampling noise you would get from a 1,507-row validation set with 190 positives, and no significance test was run, so "CatBoost outperforms logistic regression" is not currently a defensible claim. <strong>Adding the entire macro block buys +0.012 PR-AUC</strong> (FS2 0.4834 → FS3 0.4958), which is a thin evidential base for Objective 3. <strong>And the Brier column is not comparable across rows</strong>: logistic regression, Random Forest and CatBoost run with balanced class weights, while XGBoost and LightGBM do not, so the boosters' apparently excellent Brier scores (0.086 vs 0.163) reflect nothing but the absence of weighting. Ranking models by that column would be a straightforward mistake.</p>
+
+<p>The one strong, real signal in the table is <strong>FS1 → FS2: PR-AUC 0.307 → 0.483</strong>. Behavioural repayment history is what carries this problem. That is a genuine, reportable finding and it is consistent with the credit-risk literature.</p>
+
+<h2><span class="num">Section 02</span>Data provenance and the target</h2>
+
+<h3>The data is synthetic, and says so</h3>
+
+<p>Every row of <code>Customer_Loan_Dataset_10000.csv</code> carries <code>data_note</code> = "Synthetic sample row for academic modelling"; every row of <code>External_Risk_Environment_Dataset.csv</code> carries <code>source_note</code> = "Synthetic sample values; replace with CBSL/DMC…". The sample report in <code>docs/</code> is equally explicit: <em>"The empirical results are generated from a synthetic sample dataset for demonstration only and must be replaced with verified real, public, or approved secondary data before submission."</em></p>
+
+<p>This is not itself a flaw — the Implementation Plan's Track C anticipated exactly this, and synthetic data is a legitimate MSc fallback. The flaw is that nothing in the repository currently frames it that way. The README describes the pipeline as if it were operating on bank data, its ethics section invokes NDAs, anonymisation-at-source and the PDPA No. 9 of 2022, and notebook 01 is titled "Explore the Real Dataset and Analyse". A reader of the current repo would not know the data is simulated.</p>
+
+<h3>The target is 30+ DPD, not 90+</h3>
+
+<p>I cross-tabulated <code>default_status</code> against <code>days_past_due_current</code> and the relationship is perfectly deterministic:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>default_status = 1 if and only if days_past_due_current ≥ 31. There is no noise in this boundary.</caption>
+  <thead><tr><th>days_past_due_current</th><th class="n">default = 0</th><th class="n">default = 1</th></tr></thead>
+  <tbody>
+    <tr><td class="name">0 – 30</td><td class="n">8,689</td><td class="n">0</td></tr>
+    <tr><td class="name">31 – 150</td><td class="n">0</td><td class="n">1,311</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<p>Dropping <code>days_past_due_current</code> was correct and necessary. But the operative definition is <strong>30+ days past due</strong>, whereas the Implementation Plan specifies "90+ days past due within the observation window (Basel-aligned)" and no notebook or markdown cell states the definition anywhere. Examiners look for this explicitly. It needs to be written down and either justified as an early-warning trigger (which is a perfectly good argument — a 30-DPD flag is exactly what an early-warning system should fire on) or the target rebuilt at the 90-day boundary.</p>
+
+<h3>Structure of the macro table</h3>
+
+<p><code>External_Risk_Environment_Dataset.csv</code> is 24 periods × 9 provinces × 14 sectors = 3,024 rows, and the merge is clean (validated many-to-one, all 10,000 customer rows matched, zero duplicate keys). But the national macro series — inflation, lending rate, exchange rate, fuel, tourist arrivals — take exactly <strong>one value per period</strong>, so despite appearing as nine separate columns on 10,000 rows they contain only 24 distinct observations. Their correlations with default run 0.02 to 0.07. Only the constructed <code>total_external_risk_score</code> (r = 0.18) and <code>sector_specific_stress_score</code> (r = 0.12) carry meaningful signal, and those are themselves aggregates the generator built.</p>
+
+<div class="callout">
+<p>The practical consequence for Objective 3: with 24 macro observations you cannot make a statistically supported claim about interest-rate movements driving SME default. This should be stated as a limitation rather than argued around — and it is the single strongest reason to consider bringing in real CBSL monthly series, which is a change to one CSV rather than a change to the pipeline.</p>
+</div>
+
+<h2><span class="num">Section 03</span>Pipeline walkthrough</h2>
+
+<h4>01_eda.ipynb — merge only</h4>
+<p>Loads both CSVs, renames <code>period</code> → <code>observation_period</code>, merges on four keys with <code>validate='many_to_one'</code> and an explicit duplicate-key guard, writes <code>merged_dataset.csv</code>. The merge logic is careful and correct. What is missing is the EDA: there are no plots, no default-rate-by-sector, no vintage curve, no correlation heatmap, no macro overlay. The notebook is 27 cells of <code>describe()</code> and <code>head()</code>. Since Objective 1 is entirely about default patterns and trends, this notebook currently carries none of its own weight.</p>
+
+<h4>02_preprocessing.ipynb — two pipelines, one stale</h4>
+<p>A thorough data dictionary in markdown, a well-reasoned leakage drop list (22 columns), split by the dataset's own <code>model_training_split</code> column, then <em>two separate preprocessing implementations</em>. The first (cells 20–24) writes <code>X_*_preprocessed.csv</code>; the second (cell 26) writes <code>X_*_encoded.csv</code> (Track A, 80 columns) and <code>X_*_native.csv</code> (Track B, 69 columns). The dual-track design is genuinely good — scaled/one-hot for linear models, raw categoricals for the boosters.</p>
+<p>The problem is that the first pipeline is superseded but still consumed. It defines <code>imputer_missing_unsecured</code>, <code>imputer_missing_zero</code> and <code>imputer_missing_none</code> — encoding the documented intent that missing collateral means "Unsecured" — and then never uses them, so <code>collateral_type</code> nulls fall through to most-frequent imputation and become "Property". Its target-encoded columns come out unnamed (<code>target__0</code> … <code>target__4</code>). Notebook 03 reads these files.</p>
+
+<h4>03_baseline_models.ipynb — correct, but on the wrong inputs</h4>
+<p>Logistic regression with balanced class weights and liblinear, evaluated on validation: ROC-AUC 0.8222, PR-AUC 0.4873, Brier 0.1680, recall 0.74 on defaults at the 0.5 threshold. Methodologically fine. It reads <code>X_train_preprocessed.csv</code> — the stale pipeline — so the baseline that would go in the dissertation was trained on inputs that differ from every other model's. It happens not to matter numerically (the FS3 logistic in notebook 04 scores 0.8220), but it is not defensible as written.</p>
+
+<h4>04_ml_models.ipynb — the core, and where the methodology issues concentrate</h4>
+<p>Three cumulative feature sets × five model families, routed to the correct track, with a substring-based column selector that I verified selects exactly the right columns with no accidental collisions (FS1 → 20 native / 31 encoded columns, FS3 → all). Champion selected on validation PR-AUC, then retrained, isotonically calibrated, and evaluated once on the test set. The overall shape of the experiment is right. The issues are in the details — see findings F-03, F-06, F-07, F-08, F-16, F-20 below.</p>
+
+<h4>05_interpretability.ipynb — never executed</h4>
+<p>One code cell, <code>execution_count: null</code>, no outputs. It references <code>champion_base</code>, <code>X_test_champ</code>, <code>calibrated_champ</code> and <code>y_test</code>, none of which are defined in the notebook — they live in notebook 04's kernel. Because <code>models/</code> is empty and nothing is serialised, this notebook cannot be run from a cold start today. Objective 6 has no output.</p>
+
+<h4>07_loan_default_predition.ipynb — the legacy SBA prototype</h4>
+<p>The earlier end-to-end run on the 899k-row U.S. SBA dataset, from before the Sri Lankan data arrived. It reaches ROC-AUC 0.982 and recall 0.94 (a figure that itself deserves scrutiny — random rather than temporal split, and <code>LabelEncoder</code> fitted before the split). Worth keeping for one reason: <strong>it already contains all the evaluation machinery notebook 04 is missing</strong> — confusion matrices, PR curves, calibration curves, class distribution, SHAP global and local plots, a proper metric comparison chart, and an explicit SMOTE-vs-weighting comparison. Porting from here is much faster than rewriting.</p>
+
+<h2><span class="num">Section 04</span>Finding register</h2>
+
+<p>Twenty-four findings, ordered by severity. Locations are given as file and cell.</p>
+
+<div class="register">
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-01</span><span class="ftitle">The dataset generates its own labels, and the models have hit its ceiling</span><span class="tag critical">Critical</span></div>
+  <p><code>estimated_probability_of_default</code> is the generator behind <code>default_status</code>. Dropping it was right, but it means the achievable ceiling is known in advance: ROC-AUC ≈ 0.80 on test. Every model lands there, and the champion is worse than the generator on PR-AUC. No amount of tuning changes this, and a results chapter built on ranking 15 combinations within a 0.045 PR-AUC band is not defensible.</p>
+  <div class="loc"><b>Where</b> data/raw/Customer_Loan_Dataset_10000.csv · consequence visible in 04_ml_models.ipynb cells 10, 14</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-02</span><span class="ftitle">Borrower-level leakage across the train/validation/test splits</span><span class="tag critical">Critical</span></div>
+  <p>The 10,000 loans belong to only 5,712 customers. <strong>1,557 customers have loans in more than one split</strong> — 4,288 rows are repeat-customer rows overall. The same borrower's financials, sector, region and repayment history therefore appear in both training and test data, which inflates every held-out number reported in the project. The split needs to be grouped by <code>customer_id</code> (<code>GroupShuffleSplit</code> or <code>StratifiedGroupKFold</code>).</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cell 13 — split taken from the dataset's own <code>model_training_split</code> column without a group check</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-03</span><span class="ftitle">The validation set is used three times over</span><span class="tag critical">Critical</span></div>
+  <p>The same 1,507 rows serve as the early-stopping monitor for XGBoost, LightGBM and CatBoost, <em>then</em> as the model-selection set, <em>then</em> as the isotonic calibration set. Each use consumes information from it. The visible cost: champion validation PR-AUC 0.4958 → test PR-AUC 0.3853, a 22% relative drop. It also makes the ablation unfair, since logistic regression and Random Forest get no equivalent benefit. Early stopping needs its own inner split carved out of training data.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 10 (<code>eval_set=(X_v_subset, y_val)</code>, champion tracking) and cell 14 (<code>calibrated_champ.fit(X_val_champ, y_val)</code>)</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-04</span><span class="ftitle">Objective 1 has no output at all</span><span class="tag high">High</span></div>
+  <p>"Analyse SME loan default patterns and trends across sectors, regions, and time" is the first objective in both the proposal and the README, and there is not one figure supporting it. <code>01_eda.ipynb</code> contains no plotting code; <code>reports/figures/</code> contains only <code>.gitkeep</code>. The README promises "8–12 polished EDA figures".</p>
+  <div class="loc"><b>Where</b> 01_eda.ipynb (all cells) · reports/figures/</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-05</span><span class="ftitle">Objective 6 (interpretability) is one unexecuted cell</span><span class="tag high">High</span></div>
+  <p>No SHAP output exists. The notebook depends on four undefined names inherited from notebook 04's kernel, and no model artifact is saved anywhere, so it cannot be run cold. SHAP is the explicit differentiator of this project against the local literature the proposal criticises — it currently has zero evidence.</p>
+  <div class="loc"><b>Where</b> 05_interpretability.ipynb cell 1 (<code>execution_count: null</code>) · models/ is empty</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-06</span><span class="ftitle">Class imbalance is handled inconsistently, breaking the comparison</span><span class="tag high">High</span></div>
+  <p>Logistic Regression and Random Forest use <code>class_weight='balanced'</code>, CatBoost uses <code>auto_class_weights='Balanced'</code>, and XGBoost and LightGBM use nothing — no <code>scale_pos_weight</code>. The models are therefore not comparable on any threshold-dependent or probability-scale metric, which is why the Brier column splits into two clusters (0.086–0.102 unweighted vs 0.124–0.211 weighted) that have nothing to do with model quality. Separately, the plan and README both promise a controlled three-arm imbalance experiment (none / class weights / SMOTE-in-pipeline) that was never run — <code>imbalanced-learn</code> is not even in <code>requirements.txt</code>.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 10, <code>models</code> dict</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-07</span><span class="ftitle">No hyperparameter tuning was performed</span><span class="tag high">High</span></div>
+  <p>Every model runs on hand-set constants. There is no <code>RandomizedSearchCV</code>, no Optuna study, no cross-validation anywhere in the project — <code>optuna</code> sits in <code>requirements.txt</code> unused. Both the README ("Hyperparameter tuning uses RandomizedSearchCV or Optuna, optimising PR-AUC") and Implementation Plan §6.2 specify it, and the absence weakens any claim that one model family beats another, since the comparison may just reflect which defaults happened to suit which algorithm.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 10</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-08</span><span class="ftitle">Final evaluation reports three metrics; the plan requires ten</span><span class="tag high">High</span></div>
+  <p>The test-set evaluation gives ROC-AUC, PR-AUC and Brier. Missing: precision / recall / F1 on the default class, the confusion matrix, the KS statistic, Gini, a stated operating threshold, and any statistical comparison between models (DeLong or 5×2cv). Threshold selection under the stated business constraint — recall ≥ 0.75 on defaults — is never implemented, so the model is never actually used as a classifier. KS and Gini are the two metrics a banking examiner will look for first.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 14 · claimed in README "Evaluation Metrics" and Implementation Plan §6.3</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-09</span><span class="ftitle">The early-warning risk tiers exist only in the README</span><span class="tag high">High</span></div>
+  <p>The Low / Watch / High / Critical tiering (&lt;5%, 5–15%, 15–35%, &gt;35%) is the operational deliverable of Objective 6 and the thing that makes this an "early-warning framework" rather than a classifier benchmark. No notebook computes it, and no borrower is ever assigned a tier.</p>
+  <div class="loc"><b>Where</b> README.md "Early-Warning Risk Tiers" · Implementation Plan §7.2 · not implemented anywhere</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-10</span><span class="ftitle">A random split was used where a temporal split was available and specified</span><span class="tag high">High</span></div>
+  <p>The data spans 24 monthly observation periods (2024-01 to 2025-12) and every period appears in all three splits in roughly equal proportion, confirming the split is random. Implementation Plan §4.7 is explicit: "if dates are available, use a temporal split — this honestly simulates an early-warning system." For a system whose entire premise is predicting <em>forward</em>, training on 2025-12 and testing on 2024-03 undercuts the framing.</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cell 13</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-11</span><span class="ftitle">restructuring_flag is retained despite being listed as post-default leakage</span><span class="tag high">High</span></div>
+  <p>Implementation Plan §4.2 names "restructure flags" as a feature knowable only after distress and instructs removal. It survives into <code>behavioral_features</code> and is used in FS2 and FS3. Its default rate is 40.8% versus 12.5% when unset. Loan restructuring in practice follows repayment difficulty rather than preceding it, so this is at minimum a leakage risk that needs an explicit timing justification in the methodology chapter, or removal. (<code>previous_default_flag</code>, by contrast, is legitimate — it refers to prior loans.)</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cell 5 (not in drop list) · 04_ml_models.ipynb cell 2</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-12</span><span class="ftitle">No feature engineering was performed</span><span class="tag high">High</span></div>
+  <p>Every feature used is a column that arrived in the raw CSVs. The ratios (DSCR, current ratio, debt-to-income, LTV) were shipped, not derived. Nothing from Implementation Plan §5.2 was built: no lagged macro variables — despite the plan's note that "macro shocks hit repayment with delay" — no interest-rate spread over the prevailing lending rate, no vintage or origination-cohort features, no missingness indicators. Objective 2 says "engineer borrower-level, behavioural, and macroeconomic features"; as it stands the project selects features rather than engineering them.</p>
+  <div class="loc"><b>Where</b> no feature-engineering step exists in any notebook</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-13</span><span class="ftitle">Notebook 03's baseline is trained on the superseded preprocessing</span><span class="tag high">High</span></div>
+  <p>The baseline reads <code>X_train_preprocessed.csv</code> (79 columns, unnamed target-encoded features, <code>collateral_type</code> nulls imputed to "Property" rather than "Unsecured", <code>loan_to_value_ratio</code> median-imputed rather than zero-filled, <code>natural_disaster_event</code> nulls imputed to "Storm"). Every other model reads <code>X_train_encoded.csv</code>. The imputers written to express the documented intent are defined and then never wired into the <code>ColumnTransformer</code>.</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cells 22–24 (dead imputers, unused <code>missing_*</code> lists) · consumed by 03_baseline_models.ipynb cell 5</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-14</span><span class="ftitle">Target encoding is fitted outside cross-validation and mislabelled as WoE</span><span class="tag medium">Medium</span></div>
+  <p><code>ce.TargetEncoder(smoothing=10)</code> is fitted once on the full training set. Implementation Plan §4.5 requires it inside CV folds; fitted globally it lets each training row's own label influence its encoding, which inflates training fit and biases any CV added later. The comment labelling it "(Weight of Evidence)" is also inaccurate — this is smoothed mean target encoding. WoE is <code>log(P(x|good)/P(x|bad))</code>, and the plan's proposed WoE scorecard baseline was never built.</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cell 26, <code>target_pipeline_A</code></div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-15</span><span class="ftitle">Near-perfect multicollinearity, with no VIF check</span><span class="tag medium">Medium</span></div>
+  <p>Four exact or near-exact dependencies are present and all four reach the logistic regression: <code>repayment_score_12m</code> equals the mean of the twelve monthly scores to within 0.05; <code>repayment_score_last_3m</code> equals the mean of months 10–12; <code>district</code> determines <code>province</code> 1-to-1; and <code>sme_sector</code> determines <code>sector_category</code> 1-to-1, so <code>tgt__sme_sector</code> and <code>tgt__sector_category</code> are identical columns. Coefficients and odds ratios from this model are unstable and should not be interpreted, which matters because Implementation Plan §7.1 asks you to cross-check them against SHAP. The plan's required VIF check and |r| &gt; 0.9 pruning were not run.</p>
+  <div class="loc"><b>Where</b> data columns throughout · Implementation Plan §5.2 feature-selection step not performed</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-16</span><span class="ftitle">Isotonic calibration on 190 positive cases</span><span class="tag medium">Medium</span></div>
+  <p>Isotonic regression is non-parametric and hungry for data; fitting it on a 1,507-row set containing 190 defaults — the same set already used for early stopping — will overfit the calibration map. Platt scaling (<code>method='sigmoid'</code>) is the standard choice at this sample size. The <code>cv='prefit'</code> API also emits a deprecation warning and is removed in scikit-learn 1.8; <code>CalibratedClassifierCV(FrozenEstimator(estimator))</code> is the replacement.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 14</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-17</span><span class="ftitle">Unsecured loans are encoded as the safest possible loan-to-value</span><span class="tag medium">Medium</span></div>
+  <p>987 loans have no collateral (<code>collateral_type</code> null, <code>collateral_value_lkr_mn</code> = 0, so LTV is undefined). Filling <code>loan_to_value_ratio</code> with 0 places them at the bottom of the risk scale on that feature, when unsecured lending is the riskier end. The one-hot <code>collateral_type_Unsecured</code> indicator lets tree models recover, but the logistic regression's LTV coefficient is distorted. A high sentinel plus an explicit missingness indicator is the cleaner treatment.</p>
+  <div class="loc"><b>Where</b> 02_preprocessing.ipynb cell 26, <code>impute_constants</code></div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-18</span><span class="ftitle">Macro variables carry only 24 distinct observations</span><span class="tag medium">Medium</span></div>
+  <p>National series vary by period alone, so the nine macro columns hold 24 unique rows spread across 10,000 loans. Correlations with default: inflation 0.067, lending rate 0.064, exchange rate 0.024, export demand 0.017. The FS2 → FS3 gain is +0.012 PR-AUC. Any Objective 3 conclusion drawn from this needs to be stated with that limitation attached.</p>
+  <div class="loc"><b>Where</b> data/raw/External_Risk_Environment_Dataset.csv · quantified against interim/merged_dataset.csv</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-19</span><span class="ftitle">GDP growth is claimed but does not exist in the data</span><span class="tag medium">Medium</span></div>
+  <p>README Objective 3 promises to "quantify the impact of Sri Lankan macroeconomic conditions (AWPLR, inflation, GDP)" and the sample report's abstract lists GDP growth among the macro variables. There is no GDP column in either raw dataset. <code>lending_rate_pct</code> is also a generic lending rate, not AWPLR specifically.</p>
+  <div class="loc"><b>Where</b> README.md objective 3 · docs/Sample_Final_Research_Report_SME_Credit_Risk.docx §3.2</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-20</span><span class="ftitle">Champion tracking holds a stale model reference</span><span class="tag medium">Medium</span></div>
+  <p>The <code>models</code> dict holds five estimator instances that are re-fitted on each feature-set iteration. <code>champion_model = model</code> stores a reference, not a copy, so after the loop all five hold their final FS3 fit and <code>champion_model</code> would be wrong for any champion that was not an FS3 model. It is correct here only by coincidence — CatBoost/FS3 won and FS3 was the last iteration — and cell 14 retrains from scratch anyway. Latent, but it would silently produce wrong results on a re-run with different data.</p>
+  <div class="loc"><b>Where</b> 04_ml_models.ipynb cell 10, lines tracking <code>champion_model</code> / <code>champion_X_val</code></div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-21</span><span class="ftitle">Reproducibility gaps</span><span class="tag medium">Medium</span></div>
+  <p><code>requirements.txt</code> pins no versions, and omits <code>imbalanced-learn</code>, <code>statsmodels</code>, <code>jupyter</code> and <code>ipywidgets</code> while including unused <code>optuna</code> — the README's tech-stack table names imbalanced-learn and statsmodels, neither of which is installed or used. <code>__pycache__</code> holds artifacts compiled by two different interpreters (cpython-313 and cpython-314) referencing modules that no longer exist (<code>08_evaluation_visualizations</code>, <code>src/visualizations</code>). Notebook 04's feature-set definition cell has <code>execution_count: null</code>, so the recorded run does not fully reproduce from top to bottom. And <code>warnings.filterwarnings('ignore')</code> at the top of notebook 04 suppresses everything, including the LightGBM deprecation and scikit-learn calibration warnings that are worth seeing.</p>
+  <div class="loc"><b>Where</b> requirements.txt · notebooks/__pycache__/ · src/__pycache__/ · 04_ml_models.ipynb cells 2, 4</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-22</span><span class="ftitle">The repository does not match its own documentation</span><span class="tag low">Low</span></div>
+  <p>README lists <code>05_ensembles_tuning.ipynb</code> and <code>06_interpretability.ipynb</code>; the repo has <code>05_interpretability.ipynb</code> and <code>07_loan_default_predition.ipynb</code> with no 06. <code>src/data_prep.py</code>, <code>src/features.py</code> and <code>src/evaluate.py</code> are zero bytes and <code>src/train.py</code> is <code>print("Hello world")</code>, so the plan's stated rationale for a <code>src/</code> layer — "this prevents the one giant notebook problem and makes the methodology chapter easy to write" — is unrealised. <code>models/</code> is empty, so deliverable 4 ("saved final model artifact") does not exist. Notebook 07's filename also misspells "prediction".</p>
+  <div class="loc"><b>Where</b> README.md "Repository Structure" · src/ · models/</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-23</span><span class="ftitle">Institution and ethics statements need correcting</span><span class="tag low">Low</span></div>
+  <p>The README licence line says "University of Westminster"; the proposal in <code>docs/</code> is a Kingston-format submission (ID K2559213, School of Computing, supervised by Dr. Madhawa Ranawake) — worth confirming which is right before this reaches a cover page. The ethics section's claims about NDA handling, anonymisation at source and PDPA No. 9 of 2022 compliance describe controls appropriate to bank data but do not apply to synthetic records; as written they would be inaccurate in a submitted dissertation. The <code>.gitignore</code> itself is correct — no data is tracked.</p>
+  <div class="loc"><b>Where</b> README.md "Ethics &amp; Data Protection", "License"</div>
+</div>
+
+<div class="finding">
+  <div class="fhead"><span class="fid">F-24</span><span class="ftitle">Minor data-quality observations</span><span class="tag low">Low</span></div>
+  <p>Three small things, none blocking. 6% of loans have <code>outstanding_balance_lkr_mn</code> exceeding <code>loan_amount_lkr_mn</code> — plausible with capitalised interest but worth a sentence. <code>months_since_disbursement</code> matches the computed gap between disbursement and observation dates for only 79% of rows (correlation 0.9997, so this is day-of-month rounding rather than an error). And the merge cell in notebook 01 has an execution count but no saved output, so its row-count validation prints — the evidence that all 10,000 rows matched — are not preserved in the committed notebook.</p>
+  <div class="loc"><b>Where</b> data/raw/Customer_Loan_Dataset_10000.csv · 01_eda.ipynb cell 21</div>
+</div>
+
+</div>
+
+<h2><span class="num">Section 05</span>Coverage against the six objectives</h2>
+
+<div class="tablewrap">
+<table>
+  <caption>Objectives as stated in README.md and §2.2 of the project proposal.</caption>
+  <thead><tr><th>#</th><th>Objective</th><th>Status</th><th>Evidence that exists today</th></tr></thead>
+  <tbody>
+    <tr><td class="n">1</td><td class="name">Default patterns and trends by sector, region, time</td><td>None</td><td>No figures, no vintage analysis, no trend output</td></tr>
+    <tr><td class="n">2</td><td class="name">Engineer borrower / behavioural features</td><td>Partial</td><td>Feature <em>sets</em> defined and ablated; no features engineered</td></tr>
+    <tr><td class="n">3</td><td class="name">Quantify macroeconomic impact</td><td>Weak</td><td>+0.012 PR-AUC from the whole macro block; 24 macro observations; no GDP</td></tr>
+    <tr><td class="n">4</td><td class="name">Logistic baseline vs. ML models</td><td>Done, caveated</td><td>15-combination ablation; no tuning, no significance test, inconsistent weighting</td></tr>
+    <tr><td class="n">5</td><td class="name">ROC-AUC, PR-AUC, KS, calibration; recall-optimised</td><td>Partial</td><td>3 of 10 metrics; calibration curve plotted; no KS, Gini, recall or threshold policy</td></tr>
+    <tr><td class="n">6</td><td class="name">SHAP layer and risk-tiering early-warning scheme</td><td>None</td><td>One unexecuted cell; tiers never computed</td></tr>
+  </tbody>
+  </table>
+</div>
+
+<p>Objective 4 is the one that is genuinely delivered, and Objective 5 is half-delivered. The gap is not in the modelling — it is at the two ends, the exploratory work that answers "what is happening in this portfolio" and the interpretability and operational layer that turns a probability into a decision. Those are also the two parts that need the least new machinery, since notebook 07 already demonstrates most of the plotting code required.</p>
+
+<h2><span class="num">Section 06</span>Where I would go next</h2>
+
+<p>Ordered by what unblocks the most downstream work. Steps 1 and 2 are decisions rather than code, and everything after them depends on how they land.</p>
+
+<ol class="steps">
+  <li><b>Decide what the data is, and say so everywhere.</b> Either bring in real or public loan-level data, or commit to the synthetic framing explicitly — a "Data provenance and limitations" section in the README and a methodology subsection stating that the portfolio is simulated, calibrated to Sri Lankan aggregates, and that results demonstrate transferable methodology rather than measured Sri Lankan default behaviour. The plan's Track B already names the fallback options. This is the single highest-value change, and it is largely writing.</li>
+  <li><b>Reframe the research contribution away from the model horse-race.</b> Given F-01, "which model wins" cannot carry a results chapter. What the data <em>can</em> support is the ablation itself: baseline features get PR-AUC 0.31, adding behavioural repayment history takes it to 0.48, adding the entire macro block adds 0.01. That is a clean, honest, defensible finding about <em>where predictive signal lives in SME credit risk</em>, and it directly addresses Objectives 2 and 3. Build the chapter around that, and report the model comparison as a secondary result with confidence intervals.</li>
+  <li><b>Fix the split.</b> Group by <code>customer_id</code>, and switch to temporal if you can afford the reduced test size — train on 2024, validate on 2025 H1, test on 2025 H2. This changes every number in the project, so it must happen before any results are written up. (F-02, F-10)</li>
+  <li><b>Give early stopping its own data.</b> Carve an inner split from the training set for <code>eval_set</code>, leaving validation clean for model selection and calibration. Then the val-to-test gap becomes interpretable. (F-03)</li>
+  <li><b>Level the imbalance handling.</b> Add <code>scale_pos_weight</code> to XGBoost and LightGBM so all five models are weighted the same way, then run the three-arm experiment the plan specifies. It is a small loop and it is itself a reportable contribution. (F-06)</li>
+  <li><b>Build the missing evaluation layer.</b> Recall, F1, confusion matrix at a justified threshold, KS, Gini, and a DeLong or 5×2cv comparison. Then the risk tiers, which turn the calibrated probability into the early-warning artefact the project is named after. Most of the plotting code can be lifted from notebook 07. (F-08, F-09)</li>
+  <li><b>Make notebook 05 runnable.</b> Persist the champion with <code>joblib</code> into <code>models/</code>, load it at the top of the interpretability notebook, and execute it. Global beeswarm, mean-|SHAP| bar, PDPs for the top macro drivers, and two or three local waterfalls — one true positive, one false negative. Cross-check against the logistic coefficients once F-15 is resolved. (F-05, F-15)</li>
+  <li><b>Backfill the EDA.</b> Default rate by sector, province, loan type, size band and tenor; default rate over the 24 observation periods with the lending rate and inflation overlaid; a correlation heatmap. Eight to ten figures into <code>reports/figures/</code>, which retires F-04 and gives Objective 1 its chapter.</li>
+  <li><b>Tidy the repository.</b> Pin <code>requirements.txt</code>, drop unused packages and add the missing ones, delete or clearly archive the stale <code>X_*_preprocessed</code> pipeline so notebook 03 reads the same inputs as everything else, extract the shared preprocessing and metric code into <code>src/</code>, and align the README's structure, metric and ethics claims with what the code actually does. (F-13, F-21, F-22, F-23)</li>
+</ol>
+
+<div class="callout">
+<p><strong>A note on framing.</strong> Findings F-01 and F-02 sound severe, and for a production credit model they would be. For an MSc dissertation they are recoverable, and how you handle them is itself assessable: a candidate who identifies that their synthetic data caps achievable AUC, quantifies that ceiling, and discusses it as a limitation demonstrates considerably more research maturity than one who reports 0.82 as a success. The evidence in Section 01 is exactly the material for that discussion.</p>
+</div>
+
+<footer>
+  Read-only audit — no files in the repository were modified. Figures independently recomputed from data/raw and data/interim; notebook results verified against saved cell outputs.
+</footer>
+
+</div>
