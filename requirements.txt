@@ -9,3 +9,4 @@ lightgbm
 catboost
 shap
 category_encoders
+imbalanced-learn
