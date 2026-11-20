@@ -345,7 +345,7 @@ footer {
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-03</span><span class="ftitle">Validation set used three times over</span><span class="st resolved">Resolved</span><span class="tag critical">Critical</span></div>
   <p class="update"><b>Fix</b> Nothing is early-stopped on validation. Tree counts are tuned by grouped CV inside the training data. Validation is used for selection, for Platt calibration (monotone, so rankings are unchanged), and for the threshold. Test is read once.</p>
-  <div class="loc"><b>Where</b> src/train.py · 04 final-evaluation cell</div>
+  <div class="loc"><b>Where</b> src/models.py · 04 final-evaluation cell</div>
 </div>
 
 <div class="finding closed">
@@ -375,13 +375,13 @@ footer {
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-06 · F-30</span><span class="ftitle">Inconsistent imbalance handling; three-arm experiment not controlled</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
   <p class="update"><b>Fix</b> The ablation is uniformly unweighted. In the three-arm experiment each model keeps its own input track in every arm (SMOTE on encoded data, SMOTENC on native data with the original category lists restored), uses the same tuned hyperparameters, and is compared on PR-AUC, Brier, mean PD and precision at 0.75 recall. It has been executed; results are in Section 02.</p>
-  <div class="loc"><b>Where</b> src/train.py resample_smote · 04 three-arm cell</div>
+  <div class="loc"><b>Where</b> src/models.py resample_smote · 04 three-arm cell</div>
 </div>
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-07</span><span class="ftitle">No hyperparameter tuning</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
   <p class="update"><b>Fix</b> Optuna TPE (seed 42) with 15–25 trials per family, maximising PR-AUC by grouped 3-fold CV on training data. Trial 0 is the default configuration. Total runtime is about 7 minutes.</p>
-  <div class="loc"><b>Where</b> src/train.py tune · 04 tuning cell · models/tuned_params.json</div>
+  <div class="loc"><b>Where</b> src/models.py tune · 04 tuning cell · models/tuned_params.json</div>
 </div>
 
 <div class="finding closed">
@@ -399,7 +399,7 @@ footer {
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-13 · F-14 · F-17</span><span class="ftitle">Stale preprocessing, global target encoding, unsecured LTV = 0</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
   <p class="update"><b>Fix</b> The first pipeline and its outputs are removed, and notebook 03 reads the encoded track. Target encoding uses <code>sklearn.preprocessing.TargetEncoder</code>, which cross-fits within <code>fit_transform</code>, and the "Weight of Evidence" label is gone. Unsecured loans get LTV 2.0, above the secured maximum of 1.82, plus an explicit indicator. Missing disaster events are labelled "No Event", because pandas was reading "None" as NaN.</p>
-  <div class="loc"><b>Where</b> 02_preprocessing.ipynb dual-track cell · src/data_prep.py</div>
+  <div class="loc"><b>Where</b> src/preprocessing.py · src/data_prep.py · 02_preprocessing.ipynb dual-track cell</div>
 </div>
 
 <div class="finding closed">
@@ -507,7 +507,7 @@ footer {
 <h2><span class="num">Section 07</span>Next steps</h2>
 
 <ol class="steps">
-  <li><b>Review the working tree and commit.</b> Nothing has been committed. The diff spans <code>src/</code>, the six notebooks (with outputs), 19 figures, the README and requirements. A reasonable split is one commit for <code>src/</code> + 02, one for 03–05, and one for 01 + documentation.</li>
+  <li><b>Review the working tree and commit.</b> Nothing has been committed. The diff spans <code>src/</code>, <code>tests/</code>, the six notebooks (with outputs), 19 figures, the README and requirements, plus the removal of <code>src/test.ipynb</code>. A reasonable split is one commit for <code>src/</code> + <code>tests/</code> + 02, one for 03–05, and one for 01 + documentation.</li>
   <li><b>Make the three decisions in Section 05:</b> split design (F-10), <code>restructuring_flag</code> (F-11), and the target definition. Each is a one-line change followed by a re-run of 02 → 05 (about 10 minutes, mostly tuning).</li>
   <li><b>Fix the institution line</b> in the README (F-23), and align <code>Implementation_Plan.md</code> with what was built. It still lists <code>src/train.py</code> and the 90+ DPD target.</li>
   <li><b>Write the results chapter around the ablation,</b> not the model ranking. Behavioural history is the signal, macro adds little, model families are statistically tied, and the champion reaches the generator ceiling. Every number for that chapter now has a cell it came from.</li>
