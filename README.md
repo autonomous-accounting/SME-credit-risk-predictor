@@ -8,10 +8,20 @@ An interpretable, AI-based early-warning framework that predicts SME loan defaul
 
 1. Analyse SME loan default patterns and trends across sectors, regions, and time.
 2. Engineer borrower-level, behavioural, and macroeconomic features predictive of default.
-3. Quantify the impact of Sri Lankan macroeconomic conditions (AWPLR, inflation, GDP) on SME credit risk.
-4. Compare logistic regression baselines against ML models (Decision Tree, Random Forest, XGBoost, AdaBoost).
-5. Evaluate models using ROC-AUC, PR-AUC, KS statistic, and calibration — optimising for default-class recall.
+3. Quantify the impact of macroeconomic conditions (lending rate, inflation, exchange rate, sector stress indices) on SME credit risk.
+4. Compare a logistic regression baseline against ML models (Random Forest, XGBoost, LightGBM, CatBoost).
+5. Evaluate models using ROC-AUC, PR-AUC, KS statistic, Gini and calibration — optimising for default-class recall.
 6. Deliver a SHAP-based interpretability layer and a risk-tiering early-warning scheme.
+
+---
+
+## Data Provenance and Limitations
+
+- **The data is synthetic.** `Customer_Loan_Dataset_10000.csv` (10,000 loans, 5,712 customers) and `External_Risk_Environment_Dataset.csv` (24 months × 9 provinces × 14 sectors) are simulated, and both say so in every row. Results demonstrate a transferable methodology on a simulated Sri Lankan SME portfolio; they are not measurements of real default behaviour.
+- **Target definition: 30+ DPD.** `default_status` = 1 exactly when `days_past_due_current` ≥ 31. This is an early-warning trigger, not the Basel 90+ DPD definition.
+- **Performance ceiling.** The dataset ships `estimated_probability_of_default`, the generator of `default_status`. It is excluded as leakage, but it fixes the achievable ceiling. On the current test split it scores ROC-AUC 0.824 / PR-AUC 0.488, and the champion is statistically indistinguishable from it (DeLong p = 0.25).
+- **Macro signal.** National macro series take one value per period, so they contain only 24 distinct observations. Macro conclusions carry that limitation. There is no GDP series in the data.
+- **Split.** Train / validation / test (≈70/15/15) is grouped by `customer_id`, so no borrower appears in two partitions. The dataset's own `model_training_split` column is not used, because it placed 1,557 customers in more than one split.
 
 ---
 
@@ -21,29 +31,31 @@ An interpretable, AI-based early-warning framework that predicts SME loan defaul
 sme-credit-risk-predictor/
 ├── data/
 │   ├── raw/              # untouched source data (never edited)
-│   ├── interim/          # cleaned, not yet feature-engineered
-│   └── processed/        # model-ready datasets
-├── notebooks/
-│   ├── 01_eda.ipynb
-│   ├── 02_preprocessing.ipynb
-│   ├── 03_baseline_models.ipynb
-│   ├── 04_ml_models.ipynb
-│   ├── 05_ensembles_tuning.ipynb
-│   └── 06_interpretability.ipynb
-├── src/
-│   ├── data_prep.py      # cleaning & feature engineering functions
-│   ├── features.py
-│   ├── train.py
-│   └── evaluate.py
-├── models/               # saved model artifacts (.pkl / .json)
+│   ├── interim/          # merged and cleaned, split into train / validation / test
+│   └── processed/        # model-ready encoded (Track A) and native (Track B) datasets
+├── notebooks/            # run in order, top to bottom, on a fresh kernel
+│   ├── 01_eda.ipynb                     # merge + Objective 1 figures (fig01-fig10)
+│   ├── 02_preprocessing.ipynb           # feature engineering, grouped split, dual-track encoding
+│   ├── 03_baseline_models.ipynb         # logistic regression baseline (saved for 05)
+│   ├── 04_ml_models.ipynb               # tuning, ablation, imbalance experiment, final evaluation, tiers
+│   ├── 05_interpretability.ipynb        # SHAP global / local, macro dependence, SHAP-vs-LR check
+│   └── 07_loan_default_prediction.ipynb # legacy prototype on the U.S. SBA dataset (not part of results)
+├── src/                  # reusable functions imported by the notebooks
+│   ├── data_prep.py      # merge, engineered features, grouped split
+│   ├── preprocessing.py  # domain imputation, Track A / Track B ColumnTransformers
+│   ├── features.py       # feature sets, column selection, category alignment
+│   ├── models.py         # model factory, SMOTE/SMOTENC, Optuna tuning with grouped CV
+│   └── evaluate.py       # KS, Gini, DeLong, bootstrap CIs, threshold selection, risk tiers
+├── tests/                # pytest unit tests for src/ (run: python -m pytest)
+├── models/               # joblib artifacts written by notebooks 03 and 04 (gitignored)
 ├── reports/
-│   └── figures/          # charts for the dissertation
+│   └── figures/          # charts for the dissertation (fig01-fig19)
 ├── Implementation_Plan.md
 ├── requirements.txt
 └── README.md
 ```
 
-> `data/` is gitignored — no raw or processed data is committed to this repository.
+> `data/` and `models/*.joblib` are gitignored. Re-running notebooks 01 → 05 regenerates both from `data/raw/`.
 
 ---
 
@@ -65,6 +77,12 @@ Launch notebooks:
 jupyter notebook notebooks/
 ```
 
+Run the unit tests (seconds; no data needed):
+
+```bash
+python -m pytest
+```
+
 ---
 
 ## Tech Stack
@@ -73,12 +91,13 @@ jupyter notebook notebooks/
 |---|---|
 | Data processing | `pandas`, `numpy` |
 | Visualisation | `matplotlib`, `seaborn` |
-| Modelling | `scikit-learn`, `xgboost`, `lightgbm` |
-| Imbalance handling | `imbalanced-learn` |
+| Modelling | `scikit-learn`, `xgboost`, `lightgbm`, `catboost` |
+| Tuning | `optuna` |
+| Imbalance handling | `imbalanced-learn` (SMOTE, SMOTENC) |
 | Interpretability | `shap` |
-| Statistical baselines | `statsmodels` |
+| Diagnostics | `statsmodels` (VIF), `scipy` |
 
-All random seeds fixed at `42` for reproducibility.
+All random seeds are fixed at `42`. `requirements.txt` pins the versions the notebooks were last executed with.
 
 ---
 
@@ -86,18 +105,21 @@ All random seeds fixed at `42` for reproducibility.
 
 | Type | Models |
 |---|---|
-| Baseline (statistical) | Logistic Regression, WoE Scorecard |
-| Machine Learning | Decision Tree, Random Forest, AdaBoost, XGBoost, LightGBM |
+| Baseline (statistical) | Logistic Regression |
+| Machine Learning | Random Forest, XGBoost, LightGBM, CatBoost |
 
-Imbalance handling is evaluated as a controlled experiment: no treatment vs. `class_weight='balanced'` vs. SMOTE inside CV folds. Hyperparameter tuning uses `RandomizedSearchCV` or Optuna, optimising PR-AUC.
+- **Tuning:** Optuna, maximising PR-AUC by grouped 3-fold CV on the training data. Tree counts are tuned, so nothing is early-stopped on validation.
+- **Ablation:** three cumulative feature sets: FS1 borrower, FS2 + behavioural, FS3 + macro.
+- **Imbalance:** a controlled three-arm experiment comparing no treatment, class weights, and SMOTE / SMOTENC. Each model keeps the same inputs in every arm.
+- **Champion:** selected on validation PR-AUC, Platt-calibrated on validation, and evaluated once on test.
 
 ---
 
 ## Evaluation Metrics
 
-ROC-AUC · PR-AUC · F1 (default class) · Recall · KS Statistic · Gini · Brier Score · Calibration Curve
+ROC-AUC · PR-AUC (with bootstrap 95% CIs) · Brier Score · Gini · KS Statistic · Precision / Recall / F1 (default class) · Confusion Matrix · Calibration Curve · DeLong test for model comparison
 
-Threshold selection is driven by a business constraint (recall ≥ 0.75 on defaults) rather than defaulting to 0.5.
+The operating threshold is the largest cut-off reaching recall ≥ 0.75 on defaults **on the validation set**. It is then applied unchanged to test.
 
 ---
 
@@ -116,9 +138,8 @@ The intended workflow is: model flags Watch+ accounts → credit officer reviews
 
 ## Ethics & Data Protection
 
-- No PII stored in this repository; `data/` is excluded via `.gitignore`.
-- Any real bank data is anonymised at source and handled under NDA.
-- Compliant with Sri Lanka's Personal Data Protection Act No. 9 of 2022.
+- The current datasets are synthetic and contain no personal data; `data/` is still excluded via `.gitignore`.
+- If real bank data is introduced, it must be anonymised at source, handled under the data provider's agreement, and processed in line with Sri Lanka's Personal Data Protection Act No. 9 of 2022.
 - This tool is designed as decision support, not automated lending decisions.
 
 ---
