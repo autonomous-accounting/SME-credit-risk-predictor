@@ -18,10 +18,11 @@ An interpretable, AI-based early-warning framework that predicts SME loan defaul
 ## Data Provenance and Limitations
 
 - **The data is synthetic.** `Customer_Loan_Dataset_10000.csv` (10,000 loans, 5,712 customers) and `External_Risk_Environment_Dataset.csv` (24 months × 9 provinces × 14 sectors) are simulated, and both say so in every row. Results demonstrate a transferable methodology on a simulated Sri Lankan SME portfolio; they are not measurements of real default behaviour.
-- **Target definition: 30+ DPD.** `default_status` = 1 exactly when `days_past_due_current` ≥ 31. This is an early-warning trigger, not the Basel 90+ DPD definition.
-- **Performance ceiling.** The dataset ships `estimated_probability_of_default`, the generator of `default_status`. It is excluded as leakage, but it fixes the achievable ceiling. On the current test split it scores ROC-AUC 0.824 / PR-AUC 0.488, and the champion is statistically indistinguishable from it (DeLong p = 0.25).
+- **Target definition: 90+ DPD (primary).** `default_90dpd` = 1 when `days_past_due_current` ≥ 90 (494 of 10,000 loans, 4.9%). This is default under Sri Lankan non-performing classification and the SLFRS 9 default presumption. The shipped `default_status` is the more-than-30-days-past-due flag (SLFRS 9 Stage 2, 13.1%); it is kept as a secondary target, `default_30dpd`, and the full experiment is repeated for it in notebook 06.
+- **Performance ceiling.** The dataset ships `estimated_probability_of_default`, the generator of the shipped labels. It is excluded as leakage, but it fixes the achievable ceiling. On the test split, for 90+ DPD it scores ROC-AUC 0.793 / PR-AUC 0.188 and the champion (0.787 / 0.193) is statistically indistinguishable from it (DeLong p = 0.40); for 30+ DPD it scores 0.813 / 0.441 against the champion's 0.806 / 0.440 (p = 0.14).
 - **Macro signal.** National macro series take one value per period, so they contain only 24 distinct observations. Macro conclusions carry that limitation. There is no GDP series in the data.
-- **Split.** Train / validation / test (≈70/15/15) is grouped by `customer_id`, so no borrower appears in two partitions. The dataset's own `model_training_split` column is not used, because it placed 1,557 customers in more than one split.
+- **Split.** Train / validation / test (≈70/15/15) is grouped by `customer_id`, so no borrower appears in two partitions, and stratified on DPD severity (0-30 / 31-89 / 90+) so both targets are balanced across partitions. The dataset's own `model_training_split` column is not used, because it placed 1,557 customers in more than one split. A temporal (out-of-time) split was considered and not used: 24 months of data leave too few recent defaults for a meaningful out-of-time test set.
+- **`restructuring_flag` is excluded.** A loan is usually restructured because the borrower is already in difficulty, and the data has no timestamp showing the flag precedes the snapshot. Notebook 04 reports the champion with it added back as a sensitivity check.
 
 ---
 
@@ -39,9 +40,10 @@ sme-credit-risk-predictor/
 │   ├── 03_baseline_models.ipynb         # logistic regression baseline (saved for 05)
 │   ├── 04_ml_models.ipynb               # tuning, ablation, imbalance experiment, final evaluation, tiers
 │   ├── 05_interpretability.ipynb        # SHAP global / local, macro dependence, SHAP-vs-LR check
-│   └── 07_loan_default_prediction.ipynb # legacy prototype on the U.S. SBA dataset (not part of results)
+│   ├── 06_target_robustness.ipynb       # full experiment repeated for the 30+ DPD target
+│   └── loan_default_prediction.ipynb    # legacy prototype on the U.S. SBA dataset (not part of results)
 ├── src/                  # reusable functions imported by the notebooks
-│   ├── data_prep.py      # merge, engineered features, grouped split
+│   ├── data_prep.py      # merge, targets (90+ / 30+ DPD), engineered features, grouped split
 │   ├── preprocessing.py  # domain imputation, Track A / Track B ColumnTransformers
 │   ├── features.py       # feature sets, column selection, category alignment
 │   ├── models.py         # model factory, SMOTE/SMOTENC, Optuna tuning with grouped CV
@@ -55,7 +57,7 @@ sme-credit-risk-predictor/
 └── README.md
 ```
 
-> `data/` and `models/*.joblib` are gitignored. Re-running notebooks 01 → 05 regenerates both from `data/raw/`.
+> `data/` and `models/*.joblib` are gitignored. Re-running notebooks 01 → 06 regenerates both from `data/raw/`.
 
 ---
 
@@ -146,4 +148,4 @@ The intended workflow is: model flags Watch+ accounts → credit officer reviews
 
 ## License
 
-Academic research project — University of Westminster. Not licensed for commercial use.
+Academic research project. Not licensed for commercial use.

@@ -220,3 +220,27 @@ Write the methodology chapter *while* doing Phases 2–4, not after — decision
 4. Saved final model artifact and calibration/thresholding notes.
 5. (Optional) Streamlit early-warning demo.
 6. Viva slide deck: problem → data → pipeline → results table → SHAP story → EWS workflow → limitations.
+
+---
+
+## 13. Deviations from the Plan (as built)
+
+The plan above is kept as written. This section records where the delivered project differs, and why, so the methodology chapter can state each decision explicitly.
+
+| Area | Plan | As built | Reason |
+|---|---|---|---|
+| Data source | Track A real bank data, with Track B/C fallbacks | A provided synthetic Sri Lankan SME dataset (10,000 loans, 24 months) plus a synthetic external-risk table | No real loan-level data was obtained. Consequence: the labels come from the dataset's own `estimated_probability_of_default`, which sets a performance ceiling (reported in notebook 04). |
+| Target | 90+ DPD (Basel-aligned) | **Primary: 90+ DPD** (`days_past_due_current >= 90`). **Secondary: more than 30 DPD** (the shipped `default_status`), with the full experiment repeated in notebook 06 | 90 days past due is default under Sri Lankan non-performing classification and the SLFRS 9 default presumption. 30+ DPD is the SLFRS 9 Stage 2 backstop and is kept as an early-warning robustness check. |
+| Leakage audit | Remove features only knowable after default, e.g. restructure flags | `restructuring_flag` excluded from every feature set; a sensitivity check in notebook 04 adds it back. `days_past_due_current`, the generator column and its risk bands are dropped | No timestamp shows the restructuring flag precedes the snapshot, so excluding it is the conservative choice. |
+| Split | Temporal if dates allow, otherwise stratified 70/15/15 | Stratified 70/15/15, **grouped by customer** (stratified on DPD severity so both targets are balanced) | 1,557 customers hold loans in more than one of the shipped splits, so a loan-level split leaks borrowers. A 24-month window is too short for a meaningful out-of-time test set. |
+| Models | Decision Tree, Random Forest, AdaBoost, XGBoost, optionally LightGBM | Logistic Regression, Random Forest, XGBoost, LightGBM, CatBoost | CatBoost handles the categorical sector and region fields natively; a single tree and AdaBoost are dominated by the boosting libraries. |
+| Tuning | 5-fold stratified CV, RandomizedSearchCV or Optuna, PR-AUC | Optuna, PR-AUC, **grouped 3-fold CV** on training data; the number of trees is tuned, so nothing is early-stopped on validation | Grouping prevents borrower leakage inside CV. Three folds keep enough defaults per fold at the 90+ DPD rate and fit the compute budget. |
+| SMOTE | Inside an `imblearn` pipeline within CV folds | Applied to the training set only, in a controlled three-arm experiment scored on validation (SMOTE on the encoded track, SMOTENC on the native track) | The comparison is made on held-out validation data, so synthetic rows never reach an evaluation set. SMOTE is not used during tuning. |
+| Feature selection | Correlation > 0.9 pruning, L1 logistic, VIF | Exact linear dependencies removed for the logistic regression only (`LINEAR_EXCLUDE`, drop-first one-hot); VIF reported in notebook 04 | Remaining VIF > 10 columns are correlated measures of repayment behaviour. They are kept and documented; logistic coefficients are not read as independent effects. |
+| Macro features | Lending rate level and 12-month change, inflation, GDP growth, exchange rate, lags of e.g. 6 months | Lending rate, inflation, exchange rate and sector stress indices; 3-month lags and 3-month change; no GDP; the lending rate is generic, not AWPLR | The data has no GDP series and does not identify the rate as AWPLR. With 24 monthly values, longer lags would discard a large share of the series. |
+| Outliers | Winsorize financial ratios at 1st/99th percentiles | Not applied | Tree models are insensitive to outliers. For the logistic regression this remains a possible refinement. |
+| Scorecard | Optional WoE-binned logistic scorecard | Not built | Optional in the plan; the tuned logistic regression is the traditional benchmark. |
+| Interpretability | SHAP, permutation importance, partial dependence plots | SHAP beeswarm, importance, dependence plots for macro drivers, three local waterfalls, and a computed SHAP-vs-logistic rank-agreement check | SHAP dependence plots replace partial dependence plots. Permutation importance is not computed. |
+| Repository | Notebooks 01-06 with `05_ensembles_tuning` and `06_interpretability`; `src/train.py` | Tuning and ensembles in 04, interpretability in 05, target robustness in 06; `src/models.py`, plus `src/preprocessing.py` and a `tests/` suite | `models.py` describes the module's content (model factory, resampling, tuning). Unit tests guard the split, tiers and threshold logic. |
+| Ethics checklist | Fairness check of errors across sectors and regions | Not yet done | Worth adding to the results chapter: compare recall and calibration by sector and province on the test set. |
+| Optional demo | Streamlit dashboard | Not built | Optional in the plan. |
