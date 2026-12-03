@@ -1,11 +1,14 @@
 import pandas as pd
 
-from src.features import FEATURE_SETS, align_categories, columns_for, select_columns, source_feature
+from src.features import (
+    FEATURE_SETS, SENSITIVITY_FEATURES, align_categories, columns_for, select_columns, source_feature,
+)
 
 ENCODED_COLUMNS = [
     "num__loan_term_months", "num__loan_amount_lkr_mn", "num__repayment_score_12m",
     "num__repayment_score_m12_latest", "ohe__loan_type_Term Loan", "ohe__collateral_type_Unsecured",
     "num__collateral_value_lkr_mn", "tgt__province", "tgt__district", "num__lending_rate_pct",
+    "num__restructuring_flag",
 ]
 
 
@@ -45,3 +48,10 @@ def test_align_categories_gives_identical_codes_across_splits():
     train_a, test_a = align_categories(train, test)
     assert list(train_a["sector"].cat.categories) == list(test_a["sector"].cat.categories)
     assert train_a["sector"].cat.codes[1] == test_a["sector"].cat.codes[0]   # 'Gems' -> same code
+
+
+def test_restructuring_flag_is_only_used_when_added_explicitly():
+    for fs in FEATURE_SETS:
+        assert "restructuring_flag" not in FEATURE_SETS[fs]
+        assert "num__restructuring_flag" not in columns_for("CatBoost", ENCODED_COLUMNS, fs)
+    assert "num__restructuring_flag" in columns_for("CatBoost", ENCODED_COLUMNS, "FS3_Macro", extra=SENSITIVITY_FEATURES)

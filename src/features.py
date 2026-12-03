@@ -19,7 +19,6 @@ BEHAVIORAL_FEATURES = [
     "repayment_score_m11", "repayment_score_m12_latest", "repayment_score_12m", "repayment_score_last_3m",
     "repayment_score_volatility_12m", "missed_payments_12m", "max_days_past_due_12m",
     "avg_days_past_due_12m", "seasonal_repayment_risk_score", "previous_default_flag",
-    "restructuring_flag",
     # engineered
     "repayment_min_12m", "repayment_trend_3m",
 ]
@@ -41,6 +40,11 @@ FEATURE_SETS = {
     "FS2_Behavioral": BASELINE_FEATURES + BEHAVIORAL_FEATURES,
     "FS3_Macro": BASELINE_FEATURES + BEHAVIORAL_FEATURES + MACRO_FEATURES,
 }
+
+# Excluded from every feature set. A loan is usually restructured because the borrower is
+# already in difficulty, and the data has no timestamp showing the flag precedes the snapshot,
+# so it may encode the outcome. Notebook 04 reports the champion with it added back.
+SENSITIVITY_FEATURES = ["restructuring_flag"]
 
 ENGINEERED_FEATURES = [
     "installment_to_revenue", "outstanding_to_loan", "is_unsecured", "repayment_min_12m",
@@ -93,9 +97,10 @@ def select_columns(columns, base_features, exclude=()):
     return [c for c in columns if source_feature(c) in wanted]
 
 
-def columns_for(model_name, columns, feature_set):
+def columns_for(model_name, columns, feature_set, extra=()):
+    """Columns a model uses for a feature set; `extra` adds features (e.g. SENSITIVITY_FEATURES)."""
     exclude = LINEAR_EXCLUDE if model_name == "Logistic Regression" else ()
-    return select_columns(columns, FEATURE_SETS[feature_set], exclude)
+    return select_columns(columns, list(FEATURE_SETS[feature_set]) + list(extra), exclude)
 
 
 def align_categories(*frames):
