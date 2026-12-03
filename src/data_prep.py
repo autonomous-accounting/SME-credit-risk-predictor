@@ -18,6 +18,20 @@ MERGE_KEYS = ["observation_period", "province", "sector_category", "sme_sector"]
 UNSECURED_LTV_SENTINEL = 2.0
 NO_DISASTER_LABEL = "No Event"  # "None" is parsed as NaN by pandas.read_csv
 
+# Targets, both derived from days_past_due_current at the snapshot date.
+#   default_90dpd (PRIMARY): 90 or more days past due. The Sri Lankan non-performing
+#       classification, and the point by which SLFRS 9 / IFRS 9 (B5.5.37) presumes default.
+#   default_30dpd (SECONDARY): more than 30 days past due. The SLFRS 9 / IFRS 9 (5.5.11)
+#       Stage 2 backstop, an early-warning definition. Identical to the shipped `default_status`.
+PRIMARY_TARGET = "default_90dpd"
+SECONDARY_TARGET = "default_30dpd"
+TARGET_COLS = [PRIMARY_TARGET, SECONDARY_TARGET]
+DEFAULT_DPD = 90
+STAGE2_DPD = 30
+# 0 = up to 30 DPD, 1 = 31-89 DPD, 2 = 90+ DPD. Used only to stratify the split so that
+# both targets keep similar rates in every partition. Never a feature.
+STRATIFY_COL = "dpd_severity"
+
 
 def load_raw(data_dir):
     data_dir = Path(data_dir)
@@ -75,12 +89,25 @@ def add_engineered_features(df, external_df, lag_months=3):
     return out
 
 
-def grouped_stratified_split(df, group_col="customer_id", target_col="default_status",
+def add_targets(df):
+    """Add the two target columns and the split-stratification column from days_past_due_current."""
+    out = df.copy()
+    dpd = out["days_past_due_current"]
+    out[PRIMARY_TARGET] = (dpd >= DEFAULT_DPD).astype(int)
+    out[SECONDARY_TARGET] = (dpd > STAGE2_DPD).astype(int)
+    out[STRATIFY_COL] = out[PRIMARY_TARGET] + out[SECONDARY_TARGET]
+    if "default_status" in out:
+        if not (out[SECONDARY_TARGET] == out["default_status"]).all():
+            raise ValueError("Shipped default_status no longer equals 'more than 30 days past due'")
+    return out
+
+
+def grouped_stratified_split(df, group_col="customer_id", target_col=STRATIFY_COL,
                              n_folds=20, test_folds=3, val_folds=3, seed=42):
     """Assign each row to Training / Validation / Test with no group in two partitions.
 
     20 folds of ~5% each: 3 -> Test (15%), 3 -> Validation (15%), 14 -> Training (70%).
-    Stratified on the target as far as grouping allows.
+    Stratified on target_col (binary or multi-class) as far as grouping allows.
     """
     sgkf = StratifiedGroupKFold(n_splits=n_folds, shuffle=True, random_state=seed)
     fold = np.empty(len(df), dtype=int)

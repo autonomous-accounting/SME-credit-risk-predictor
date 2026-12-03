@@ -2,18 +2,22 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data_prep import add_engineered_features, grouped_stratified_split, merge_datasets
+from src.data_prep import (
+    PRIMARY_TARGET, SECONDARY_TARGET, STRATIFY_COL, add_engineered_features, add_targets,
+    grouped_stratified_split, merge_datasets,
+)
 
 
 @pytest.fixture
 def loans():
-    """600 loans from 200 customers (3 loans each), ~15% defaults."""
+    """600 loans from 200 customers (3 loans each), ~13% past 30 days and ~5% past 90."""
     rng = np.random.default_rng(0)
     n = 600
-    return pd.DataFrame({
+    dpd = rng.choice([0, 15, 30, 31, 60, 89, 90, 120], size=n, p=[0.70, 0.10, 0.07, 0.03, 0.03, 0.02, 0.03, 0.02])
+    return add_targets(pd.DataFrame({
         "customer_id": np.repeat([f"C{i:03d}" for i in range(200)], 3),
-        "default_status": (rng.random(n) < 0.15).astype(int),
-    })
+        "days_past_due_current": dpd,
+    }))
 
 
 def test_split_puts_every_customer_in_exactly_one_partition(loans):
@@ -27,6 +31,26 @@ def test_split_is_roughly_70_15_15(loans):
     assert shares["Training"] == pytest.approx(0.70, abs=0.05)
     assert shares["Validation"] == pytest.approx(0.15, abs=0.05)
     assert shares["Test"] == pytest.approx(0.15, abs=0.05)
+
+
+def test_split_keeps_both_target_rates_similar_across_partitions(loans):
+    rates = loans.assign(split=grouped_stratified_split(loans)).groupby("split")[[PRIMARY_TARGET, SECONDARY_TARGET]].mean()
+    for target in (PRIMARY_TARGET, SECONDARY_TARGET):
+        assert rates[target].max() - rates[target].min() < 0.05
+
+
+def test_target_boundaries():
+    # 90+ DPD = default (>= 90); 30+ DPD = Stage 2 (> 30), as in the shipped default_status
+    out = add_targets(pd.DataFrame({"days_past_due_current": [0, 30, 31, 89, 90, 150],
+                                    "default_status": [0, 0, 1, 1, 1, 1]}))
+    assert out[PRIMARY_TARGET].tolist() == [0, 0, 0, 0, 1, 1]
+    assert out[SECONDARY_TARGET].tolist() == [0, 0, 1, 1, 1, 1]
+    assert out[STRATIFY_COL].tolist() == [0, 0, 1, 1, 2, 2]
+
+
+def test_targets_reject_a_shipped_label_that_disagrees():
+    with pytest.raises(ValueError, match="default_status"):
+        add_targets(pd.DataFrame({"days_past_due_current": [45], "default_status": [0]}))
 
 
 def test_split_is_reproducible(loans):
