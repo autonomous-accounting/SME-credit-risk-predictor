@@ -216,32 +216,32 @@ footer {
 <div class="wrap">
 
 <header class="masthead">
-  <p class="eyebrow">Technical audit · third pass · after remediation</p>
+  <p class="eyebrow">Technical audit · fourth pass · after the design decisions</p>
   <h1>SME Credit Risk Codebase Audit</h1>
-  <p class="standfirst">The state of <em>SME Sector Credit Risk Prediction and Loan Default Trend Analysis in the Sri Lankan Banking Industry</em> after the remediation pass. It records what was fixed, the numbers the pipeline now produces, and the issues that cannot be closed in code because they need data, a methodological decision, or information only the author has.</p>
+  <p class="standfirst">The state of <em>SME Sector Credit Risk Prediction and Loan Default Trend Analysis in the Sri Lankan Banking Industry</em> after remediation and the author's design decisions (90+ DPD target, <code>restructuring_flag</code> excluded, grouped split kept). It records what was fixed, the numbers the pipeline now produces, and the issues that cannot be closed in code because they need different data.</p>
   <div class="meta">
     <span><b>Repo</b> SME-credit-risk-predictor</span>
-    <span><b>Base</b> main @ 01de00c + uncommitted remediation</span>
-    <span><b>Date</b> 20 Nov 2026</span>
-    <span><b>Earlier audits</b> 17 Aug @ 96f2af7 · 20 Nov (pre-fix)</span>
+    <span><b>Base</b> main @ e730c6b + uncommitted changes</span>
+    <span><b>Date</b> 3 Dec 2026</span>
+    <span><b>Earlier audits</b> 17 Aug @ 96f2af7 · 20 Nov (pre-fix and remediation)</span>
   </div>
 </header>
 
 <div class="verdict">
   <h4>Verdict</h4>
-  <p><strong>The pipeline is now coherent and reproducible.</strong> Notebooks 01 → 05 were re-executed top to bottom on fresh kernels against the shared <code>src/</code> package. Every code cell has a saved output, there are no errors, and every figure, number and model artifact in the repository comes from the code that is committed alongside it. Of the 32 findings raised across the earlier audits, <strong>26 are resolved</strong>, <strong>2 are partly resolved</strong>, and <strong>4 remain open because they cannot be fixed in code</strong> (Section 05).</p>
-  <p><strong>The research picture changed, and it is now more defensible.</strong> With borrowers no longer leaking across splits, tuning done by grouped cross-validation, and calibration and threshold choice moved off the test set, <strong>the tuned logistic regression is the champion</strong>. No tree ensemble beats it significantly; every pairwise PR-AUC confidence interval spans zero. On test it reaches ROC-AUC 0.820 [0.787, 0.852] and PR-AUC 0.481 [0.407, 0.549], statistically indistinguishable from the dataset's own label generator (0.824 / 0.488, DeLong p = 0.25). The defensible story is the one the first audit proposed: behavioural repayment history carries the signal (+0.15 to +0.17 PR-AUC), the macro block adds about 0.01, and model choice barely matters on this data.</p>
-  <p><strong>Nothing has been committed.</strong> All changes are in the working tree for review.</p>
+  <p><strong>The pipeline is coherent and reproducible, and the design decisions are now made.</strong> Notebooks 01 → 06 were re-executed top to bottom on fresh kernels against the shared <code>src/</code> package, with no unexecuted or erroring cells. The primary target is now <strong>90+ days past due</strong>, the default definition in Sri Lankan practice and under SLFRS 9; the dataset's shipped 30+ DPD label is kept as a secondary target and the whole experiment is repeated for it in a new notebook 06. <code>restructuring_flag</code> is excluded from every feature set, and the customer-grouped split is kept and justified. Of the 32 findings raised across the audits, <strong>29 are resolved</strong>, <strong>1 is partly resolved</strong> (F-15, multicollinearity), and <strong>2 remain open because they need different data</strong> (F-01, F-18; Section 05).</p>
+  <p><strong>The conclusions hold under both default definitions.</strong> For 90+ DPD the tuned logistic regression is the champion, with test ROC-AUC 0.787 [0.732, 0.837] and PR-AUC 0.193 [0.131, 0.288] against a 4.7% base rate. It is statistically indistinguishable from the dataset's own label generator (0.793 / 0.188, DeLong p = 0.40). The same holds for 30+ DPD (0.806 / 0.440 against 0.813 / 0.441, p = 0.14). At 90+ DPD the logistic regression is significantly better than Random Forest, XGBoost and LightGBM on ROC-AUC (DeLong p 0.008–0.029) and tied with CatBoost. Behavioural repayment history carries the signal, and the macro block adds nothing distinguishable from zero for any model on either target. The cost of the rarer target is precision: catching 78% of 90+ DPD defaults on test means flagging 35% of the book.</p>
+  <p><strong>Commit status.</strong> The earlier remediation is committed (up to <code>e730c6b</code>). This pass (targets, <code>restructuring_flag</code>, notebook 06, re-executed notebooks and figures, README, the plan's deviations section and this audit) is uncommitted in the working tree.</p>
 </div>
 
 <h2><span class="num">Section 01</span>What was done</h2>
 
 <div class="stats">
-  <div class="stat good"><div class="v">26</div><div class="k">Findings resolved</div></div>
-  <div class="stat"><div class="v">2</div><div class="k">Partly resolved (F-15, F-23)</div></div>
-  <div class="stat bad"><div class="v">4</div><div class="k">Open: need data or an author decision</div></div>
-  <div class="stat good"><div class="v">0</div><div class="k">Unexecuted or erroring cells across all 6 notebooks</div></div>
-  <div class="stat good"><div class="v">26</div><div class="k">Unit tests for <code>src/</code>, all passing</div></div>
+  <div class="stat good"><div class="v">29</div><div class="k">Findings resolved</div></div>
+  <div class="stat"><div class="v">1</div><div class="k">Partly resolved (F-15)</div></div>
+  <div class="stat bad"><div class="v">2</div><div class="k">Open: need different data</div></div>
+  <div class="stat good"><div class="v">0</div><div class="k">Unexecuted or erroring cells in notebooks 01–06</div></div>
+  <div class="stat good"><div class="v">30</div><div class="k">Unit tests for <code>src/</code>, all passing</div></div>
 </div>
 
 <div class="tablewrap">
@@ -249,19 +249,21 @@ footer {
   <caption>Every file touched in the working tree. Data files and model artifacts are regenerated by the notebooks and remain gitignored.</caption>
   <thead><tr><th>File</th><th>Change</th></tr></thead>
   <tbody>
-    <tr><td class="name"><code>src/data_prep.py</code></td><td>New: merge with validation, the 10 engineered features (including 3-month lagged macro), and a stratified split grouped by customer.</td></tr>
-    <tr><td class="name"><code>src/features.py</code></td><td>New: feature-set definitions, exact column selection (replacing substring matching), the linear-model exclusion list, and category alignment across splits.</td></tr>
+    <tr><td class="name"><code>src/data_prep.py</code></td><td>New: merge with validation, the two targets (<code>default_90dpd</code> primary, <code>default_30dpd</code> secondary) derived from <code>days_past_due_current</code>, the 10 engineered features (including 3-month lagged macro), and a split grouped by customer and stratified on DPD severity (0–30 / 31–89 / 90+).</td></tr>
+    <tr><td class="name"><code>src/features.py</code></td><td>New: feature-set definitions, exact column selection (replacing substring matching), the linear-model exclusion list, category alignment across splits, and <code>SENSITIVITY_FEATURES</code>: <code>restructuring_flag</code> is in no feature set and is only added back for the sensitivity check.</td></tr>
     <tr><td class="name"><code>src/preprocessing.py</code></td><td>New: domain imputation and the Track A / Track B ColumnTransformers. Moved out of notebook 02, behaviour unchanged.</td></tr>
     <tr><td class="name"><code>src/models.py</code></td><td>Was <code>train.py</code> (<code>print("Hello world")</code>), renamed because it is a module, not a script: model factory, SMOTE/SMOTENC resampling, Optuna tuning with grouped 3-fold CV.</td></tr>
-    <tr><td class="name"><code>tests/</code>, <code>pytest.ini</code></td><td>New: 26 unit tests for <code>src/</code> (run with <code>python -m pytest</code>, about 3 seconds, no data needed). They include regression tests confirmed to fail when the PD = 0 tier bug and the threshold-rounding bug are reintroduced.</td></tr>
+    <tr><td class="name"><code>tests/</code>, <code>pytest.ini</code></td><td>New: 30 unit tests for <code>src/</code> (run with <code>python -m pytest</code>, about 3 seconds, no data needed), including the target boundaries (30 / 31 / 89 / 90 DPD), balanced target rates across the split, and the exclusion of <code>restructuring_flag</code>. They include regression tests confirmed to fail when the PD = 0 tier bug and the threshold-rounding bug are reintroduced.</td></tr>
     <tr><td class="name"><code>src/evaluate.py</code></td><td>New: KS, Gini, DeLong test, bootstrap and paired-bootstrap CIs, validation threshold selection, risk tiers that cover every PD.</td></tr>
-    <tr><td class="name"><code>01_eda.ipynb</code></td><td>Merge now calls <code>src.data_prep.merge_datasets</code>; provenance banner; counts on every bar chart; cohort-by-months-on-book curve replacing the broken "vintage" curve; fig10 relabelled as a generator check; "AWPLR" removed; new target-definition and data-quality cells.</td></tr>
-    <tr><td class="name"><code>02_preprocessing.ipynb</code></td><td>Feature engineering; split grouped by customer (overlap 1,557 → 0); stale pipeline removed; LTV sentinel plus <code>is_unsecured</code>; cross-fitted <code>TargetEncoder</code>; one-hot with first level dropped; <code>%pip</code> removed. Transformers are now built by <code>src.preprocessing</code>.</td></tr>
-    <tr><td class="name"><code>03_baseline_models.ipynb</code></td><td>Rebuilt: reads the encoded track, evaluates at a validation-chosen threshold, and saves <code>logistic_baseline.joblib</code> for notebook 05.</td></tr>
-    <tr><td class="name"><code>04_ml_models.ipynb</code></td><td>Rebuilt: tuning, ablation, significance tests, feature-set gains, VIF, a controlled three-arm experiment, <code>restructuring_flag</code> sensitivity, leakage screen, Platt calibration, validation threshold, single test evaluation against the generator ceiling, fig17–fig19, consistent artifacts.</td></tr>
+    <tr><td class="name"><code>01_eda.ipynb</code></td><td>Merge now calls <code>src.data_prep.merge_datasets</code>; provenance banner; counts on every bar chart; cohort-by-months-on-book curve replacing the broken "vintage" curve; fig10 relabelled as a generator check; "AWPLR" removed; data-quality cells. Figures fig01–fig10 now show the 90+ DPD default rate, and the target-definition cell derives and cross-tabulates both targets.</td></tr>
+    <tr><td class="name"><code>02_preprocessing.ipynb</code></td><td>Both targets added and the shipped <code>default_status</code> dropped; split grouped by customer (overlap 1,557 → 0) and stratified on DPD severity; stale pipeline removed; LTV sentinel plus <code>is_unsecured</code>; cross-fitted <code>TargetEncoder</code>; one-hot with first level dropped; <code>%pip</code> removed. Transformers are now built by <code>src.preprocessing</code>.</td></tr>
+    <tr><td class="name"><code>03_baseline_models.ipynb</code></td><td>Rebuilt: reads the encoded track, evaluates the 90+ DPD target at a validation-chosen threshold, and saves <code>logistic_baseline.joblib</code> for notebook 05.</td></tr>
+    <tr><td class="name"><code>04_ml_models.ipynb</code></td><td>Rebuilt: tuning, ablation, significance tests, feature-set gains, VIF, a controlled three-arm experiment, <code>restructuring_flag</code> sensitivity (now adding the excluded flag back), leakage screen, Platt calibration, validation threshold, single test evaluation against the generator ceiling, fig17–fig19, consistent artifacts.</td></tr>
     <tr><td class="name"><code>05_interpretability.ipynb</code></td><td>Rebuilt: chooses the explainer by model type, renders the macro dependence plot (fig13), selects waterfall cases at the operating threshold, and computes the SHAP-vs-LR agreement.</td></tr>
-    <tr><td class="name"><code>07_loan_default_prediction.ipynb</code></td><td>Renamed (spelling). <code>scale_pos_weight</code> restored, so the "(Weighted)" labels and committed outputs match the code again; the code is now identical to the version that produced those outputs.</td></tr>
-    <tr><td class="name"><code>README.md</code></td><td>Data provenance and limitations, 30+ DPD target, actual model list, structure, metrics, threshold policy, ethics wording. The licence line is untouched (F-23).</td></tr>
+    <tr><td class="name"><code>06_target_robustness.ipynb</code></td><td>New: repeats tuning, the ablation, significance tests, feature-set gains and the calibrated single test read for the 30+ DPD target on the same split, and prints a computed side-by-side comparison with the 90+ DPD results.</td></tr>
+    <tr><td class="name"><code>loan_default_prediction.ipynb</code></td><td>Legacy prototype on the U.S. SBA data, not part of the results. <code>scale_pos_weight</code> restored, so the "(Weighted)" labels and committed outputs match the code again.</td></tr>
+    <tr><td class="name"><code>README.md</code></td><td>Data provenance and limitations, 90+ DPD primary and 30+ DPD secondary targets, the split and <code>restructuring_flag</code> decisions, ceilings for both targets, actual model list, structure, metrics, threshold policy, ethics wording, and the licence line no longer names an institution (F-23).</td></tr>
+    <tr><td class="name"><code>Implementation_Plan.md</code></td><td>The plan is unchanged; a new section 13, "Deviations from the Plan (as built)", records each difference and its reason for the methodology chapter.</td></tr>
     <tr><td class="name"><code>requirements.txt</code></td><td>Pinned to the execution environment; added tabulate, statsmodels, scipy, joblib and the Jupyter tooling; removed the unused category_encoders.</td></tr>
     <tr><td class="name">Deleted</td><td><code>src/test.ipynb</code> (a teammate's early scratch notebook with a machine-specific <code>G:\</code> path, superseded by 01), <code>notebooks/__pycache__</code>, <code>src/__pycache__</code>, <code>notebooks/catboost_info</code>, stale <code>X_*_preprocessed.csv</code>, and the stale CatBoost joblibs.</td></tr>
   </tbody>
@@ -270,64 +272,85 @@ footer {
 
 <h2><span class="num">Section 02</span>Results the pipeline now produces</h2>
 
-<p>All numbers below come from the executed notebooks. The test set is different from the one in earlier audits: it is grouped by customer, with 1,478 rows and a 12.0% default rate, against the old 1,486 rows and 12.7%. Before/after comparisons of headline numbers therefore mix a methodology change with a sample change. The like-for-like comparison is the one against the generator ceiling on the <em>same</em> rows.</p>
+<p>All numbers below come from the executed notebooks. The primary target is 90+ DPD. The test split has 1,554 loans from 878 customers, with 73 defaults (4.7%) at 90+ DPD and 199 (12.8%) at 30+ DPD. Because the target and the split changed, these numbers are not comparable with earlier audits; the like-for-like comparison is the one against the generator ceiling on the <em>same</em> rows.</p>
 
 <div class="stats">
-  <div class="stat good"><div class="v">0.820</div><div class="k">Champion test ROC-AUC (95% CI 0.787–0.852)</div></div>
-  <div class="stat good"><div class="v">0.481</div><div class="k">Champion test PR-AUC (95% CI 0.407–0.549)</div></div>
-  <div class="stat"><div class="v">0.824</div><div class="k">Generator-column ceiling, same test rows</div></div>
-  <div class="stat good"><div class="v">0.780</div><div class="k">Test recall at the validation-chosen threshold (target ≥ 0.75)</div></div>
+  <div class="stat good"><div class="v">0.787</div><div class="k">Champion test ROC-AUC, 90+ DPD (95% CI 0.732–0.837)</div></div>
+  <div class="stat good"><div class="v">0.193</div><div class="k">Champion test PR-AUC, 90+ DPD (95% CI 0.131–0.288; base rate 0.047)</div></div>
+  <div class="stat"><div class="v">0.793</div><div class="k">Generator-column ceiling ROC-AUC, same test rows</div></div>
+  <div class="stat good"><div class="v">0.781</div><div class="k">Test recall at the validation-chosen threshold (target ≥ 0.75)</div></div>
 </div>
 
-<h3>Ablation (validation, tuned, all unweighted)</h3>
+<h3>Ablation, 90+ DPD (validation, tuned, all unweighted)</h3>
 <div class="tablewrap">
 <table>
-  <caption>Validation PR-AUC from 04_ml_models.ipynb. Hyperparameters were tuned once on FS3 by grouped 3-fold CV on training data. The champion is the logistic regression on FS3 (PR-AUC 0.4730). The CatBoost, LightGBM, Random Forest and XGBoost gaps to it have paired-bootstrap 95% CIs that all include 0 (DeLong p 0.06–0.57).</caption>
+  <caption>Validation PR-AUC from 04_ml_models.ipynb (validation base rate 5.2%). Hyperparameters were tuned once on FS3 by grouped 3-fold CV on training data. The champion is the logistic regression on FS3 (PR-AUC 0.1807, ROC-AUC 0.777). Against it, CatBoost is tied (DeLong p = 0.45, PR-AUC CI [−0.040, +0.037]); Random Forest is worse on ROC-AUC (p = 0.013) with a PR-AUC CI of [−0.000, +0.058]; XGBoost and LightGBM are worse on both (p = 0.008 and 0.029; PR-AUC CIs exclude 0).</caption>
   <thead><tr><th>Model</th><th class="n">FS1 borrower</th><th class="n">FS2 + behavioural</th><th class="n">FS3 + macro</th><th class="n">FS1→FS2</th><th class="n">FS2→FS3</th></tr></thead>
   <tbody>
-    <tr class="mark"><td class="name">Logistic Regression</td><td class="n">0.2936</td><td class="n">0.4641</td><td class="n">0.4730</td><td class="n">+0.170</td><td class="n">+0.009</td></tr>
-    <tr><td class="name">CatBoost</td><td class="n">0.2948</td><td class="n">0.4566</td><td class="n">0.4717</td><td class="n">+0.162</td><td class="n">+0.015*</td></tr>
-    <tr><td class="name">LightGBM</td><td class="n">0.2904</td><td class="n">0.4567</td><td class="n">0.4708</td><td class="n">+0.166</td><td class="n">+0.014*</td></tr>
-    <tr><td class="name">Random Forest</td><td class="n">0.3005</td><td class="n">0.4536</td><td class="n">0.4585</td><td class="n">+0.153</td><td class="n">+0.005</td></tr>
-    <tr><td class="name">XGBoost</td><td class="n">0.2942</td><td class="n">0.4476</td><td class="n">0.4495</td><td class="n">+0.153</td><td class="n">+0.002</td></tr>
+    <tr class="mark"><td class="name">Logistic Regression</td><td class="n">0.1357</td><td class="n">0.1742</td><td class="n">0.1807</td><td class="n">+0.039</td><td class="n">+0.007</td></tr>
+    <tr><td class="name">CatBoost</td><td class="n">0.1353</td><td class="n">0.1686</td><td class="n">0.1783</td><td class="n">+0.033</td><td class="n">+0.010</td></tr>
+    <tr><td class="name">Random Forest</td><td class="n">0.1319</td><td class="n">0.1600</td><td class="n">0.1551</td><td class="n">+0.028</td><td class="n">−0.005</td></tr>
+    <tr><td class="name">LightGBM</td><td class="n">0.1480</td><td class="n">0.1477</td><td class="n">0.1451</td><td class="n">−0.000</td><td class="n">−0.003</td></tr>
+    <tr><td class="name">XGBoost</td><td class="n">0.1414</td><td class="n">0.1372</td><td class="n">0.1375</td><td class="n">−0.004</td><td class="n">+0.000</td></tr>
   </tbody>
 </table>
 </div>
-<p>* The macro gain is distinguishable from zero only for CatBoost and LightGBM (paired-bootstrap CIs [+0.002, +0.027] and [+0.002, +0.026]). The behavioural gain is about ten times larger for every family.</p>
+<p>No model's macro gain is distinguishable from zero (every paired-bootstrap CI spans 0). The behavioural block lifts the three models that can use it (+0.028 to +0.039, a 20–30% relative gain). XGBoost and LightGBM gain nothing: with 343 training defaults, tuning chose 100 shallow trees at a low learning rate, which is too little capacity to learn the behavioural signal.</p>
 
-<h3>Final test evaluation</h3>
+<h3>Final test evaluation, 90+ DPD</h3>
 <div class="tablewrap">
 <table>
-  <caption>Same 1,478 test rows. The champion is Platt-calibrated on validation. The operating threshold of 0.1189 was chosen on validation and applied unchanged. "Generator" is estimated_probability_of_default, which is never a feature.</caption>
+  <caption>Same 1,554 test rows (73 defaults). The champion is Platt-calibrated on validation. The operating threshold of 0.0476 was chosen on validation and applied unchanged. "Generator" is estimated_probability_of_default, which is never a feature.</caption>
   <thead><tr><th>Predictor</th><th class="n">ROC-AUC</th><th class="n">PR-AUC</th><th class="n">Brier</th><th class="n">DeLong p vs champion</th></tr></thead>
   <tbody>
-    <tr class="mark"><td class="name">Logistic Regression, FS3, calibrated (champion)</td><td class="n">0.8199</td><td class="n">0.4808</td><td class="n">0.0827</td><td class="n">—</td></tr>
-    <tr><td class="name">CatBoost, FS3</td><td class="n">0.8110</td><td class="n">0.4727</td><td class="n">0.0839</td><td class="n">0.030</td></tr>
-    <tr><td class="name">Shipped generator column (ceiling)</td><td class="n">0.8244</td><td class="n">0.4876</td><td class="n">0.0822</td><td class="n">0.252</td></tr>
+    <tr class="mark"><td class="name">Logistic Regression, FS3, calibrated (champion)</td><td class="n">0.7869</td><td class="n">0.1925</td><td class="n">0.0415</td><td class="n">—</td></tr>
+    <tr><td class="name">CatBoost, FS3</td><td class="n">0.7796</td><td class="n">0.1829</td><td class="n">0.0417</td><td class="n">0.310</td></tr>
+    <tr><td class="name">Shipped generator column (ceiling)</td><td class="n">0.7932</td><td class="n">0.1880</td><td class="n">0.0555</td><td class="n">0.404</td></tr>
   </tbody>
 </table>
 </div>
 
 <div class="tablewrap">
 <table>
-  <caption>Evaluation layer and early-warning tiers on test. Every borrower is assigned a tier, and observed default rates rise monotonically and sit close to the mean predicted PD (fig17).</caption>
+  <caption>Evaluation layer and early-warning tiers on test, 90+ DPD. Every borrower is assigned a tier, and observed default rates rise monotonically and sit close to the mean predicted PD (fig17).</caption>
   <thead><tr><th>Measure</th><th>Value</th></tr></thead>
   <tbody>
-    <tr><td class="name">Gini · KS</td><td>0.640 · 49.5%</td></tr>
-    <tr><td class="name">At t = 0.50</td><td>Precision 0.645, recall 0.226 (TP 40, FN 137): unusable as an early-warning rule</td></tr>
-    <tr><td class="name">At t = 0.1189 (validation)</td><td>Precision 0.270, recall 0.780, F1 0.401; flags 34.6% of the book (TP 138, FN 39, FP 373)</td></tr>
-    <tr><td class="name">Tiers: Low / Watch / High / Critical</td><td>Shares of book 36.9% / 36.1% / 17.9% / 9.1%; observed default rates 2.2% / 8.1% / 20.8% / 49.6%; mean PD 2.9% / 9.1% / 22.8% / 53.5%</td></tr>
-    <tr><td class="name">Defaults captured by High + Critical</td><td>68.9% of all test defaults, from 27.0% of borrowers</td></tr>
+    <tr><td class="name">Gini · KS</td><td>0.574 · 47.6%</td></tr>
+    <tr><td class="name">At t = 0.50</td><td>Recall 0.014 (TP 1, FN 72): unusable as an early-warning rule at a 4.7% base rate</td></tr>
+    <tr><td class="name">At t = 0.0476 (validation)</td><td>Precision 0.104, recall 0.781, F1 0.183; flags 35.4% of the book (TP 57, FN 16, FP 493)</td></tr>
+    <tr><td class="name">Tiers: Low / Watch / High / Critical</td><td>Shares of book 66.3% / 27.9% / 5.3% / 0.5%; observed default rates 1.8% / 7.9% / 20.5% / 37.5%; mean PD 2.4% / 8.1% / 21.2% / 40.9%</td></tr>
+    <tr><td class="name">Defaults captured by Watch and above</td><td>74.0% of all test defaults, from 33.7% of borrowers (High + Critical alone: 27.4% of defaults from 5.9% of borrowers)</td></tr>
   </tbody>
 </table>
 </div>
 
-<h3>Other experiment results</h3>
+<h3>Secondary target: 30+ DPD (notebook 06)</h3>
+<div class="tablewrap">
+<table>
+  <caption>Same split and features, with tuning, target encoding, calibration and threshold all redone for the 30+ DPD target. The side-by-side table is computed in the last cell of notebook 06.</caption>
+  <thead><tr><th>Measure</th><th>90+ DPD (primary)</th><th>30+ DPD (secondary)</th></tr></thead>
+  <tbody>
+    <tr><td class="name">Test defaults (rate)</td><td>73 (4.7%)</td><td>199 (12.8%)</td></tr>
+    <tr><td class="name">Champion</td><td>Logistic Regression, FS3</td><td>Logistic Regression, FS3</td></tr>
+    <tr><td class="name">Champion vs other families (validation)</td><td>Better than RF, XGBoost, LightGBM; tied with CatBoost</td><td>Better than RF (p = 0.005, CI excludes 0); tied with the boosters</td></tr>
+    <tr><td class="name">Behavioural gain, FS1→FS2 (validation PR-AUC)</td><td>−0.004 to +0.039</td><td>+0.156 to +0.184</td></tr>
+    <tr><td class="name">Macro gain, FS2→FS3</td><td>−0.005 to +0.010, none significant</td><td>+0.005 to +0.012, none significant</td></tr>
+    <tr><td class="name">Test ROC-AUC [95% CI]</td><td>0.787 [0.732, 0.837]</td><td>0.806 [0.771, 0.838]</td></tr>
+    <tr><td class="name">Test PR-AUC [95% CI]</td><td>0.193 [0.131, 0.288]</td><td>0.440 [0.369, 0.514]</td></tr>
+    <tr><td class="name">Generator ceiling (DeLong p vs champion)</td><td>0.793 / 0.188 (p = 0.40)</td><td>0.813 / 0.441 (p = 0.14)</td></tr>
+    <tr><td class="name">Test recall at the validation threshold</td><td>0.781 (threshold 0.0476; 35.4% flagged)</td><td>0.709 (threshold 0.1349; 29.0% flagged)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>At 30+ DPD the validation-chosen threshold gives a test recall of 0.709, below the 0.75 target. That is sampling variation between two splits of about 200 defaults each, not a code fault. It is worth one sentence in the results chapter, because a threshold chosen on one sample does not guarantee the same recall on another.</p>
+
+<h3>Other experiment results (90+ DPD)</h3>
 <ul>
-  <li><strong>Three-arm imbalance experiment.</strong> Training unweighted is best or tied on ranking for every family. Class weights leave PR-AUC flat but roughly double the Brier score, with mean PD 0.34–0.40 against a 0.13 base rate. SMOTE/SMOTENC lowers PR-AUC for every family, sharply for the boosters (XGBoost 0.450 → 0.357). Precision at 0.75 recall is essentially flat across arms (0.27–0.30). <em>Conclusion: imbalance treatment buys nothing here and damages calibration.</em></li>
-  <li><strong>Tuning.</strong> Grouped CV PR-AUC improved over defaults for every family. The largest gains were XGBoost (0.385 → 0.443) and LightGBM (0.391 → 0.446), both of which overfit at default settings. The logistic regression chose strong regularisation (C = 0.0056).</li>
-  <li><strong>Leakage screen.</strong> No model input has a univariate AUC above 0.90. The strongest is <code>repayment_score_12m</code> at 0.80.</li>
-  <li><strong>SHAP vs LR agreement.</strong> Spearman ρ = 0.415 (p = 0.0003) over 71 shared features, with 5 of the top 10 overlapping (DSCR, current ratio, months 10–12 repayment scores). The disagreement is mainly the untuned baseline weighting the target-encoded columns (sector, district), whose coefficients are on a different scale.</li>
+  <li><strong>Three-arm imbalance experiment.</strong> Class weights and SMOTE raise the logistic regression's PR-AUC slightly (0.181 → 0.190 / 0.197). But they raise its Brier score from 0.047 to about 0.17, with mean PD of 0.35–0.37 against a 0.052 base rate, and precision at 0.75 recall does not improve for any family (0.097–0.113 across all arms). <em>Conclusion: imbalance treatment buys nothing at the operating point and destroys calibration, which the PD tiers depend on.</em></li>
+  <li><strong>Tuning.</strong> Grouped CV PR-AUC improved over defaults for every family. The largest gains were XGBoost (0.129 → 0.180) and LightGBM (0.130 → 0.179), which overfit at default settings. The logistic regression chose strong regularisation (C = 0.0026).</li>
+  <li><strong><code>restructuring_flag</code> sensitivity.</strong> Adding the excluded flag back to the champion changes validation PR-AUC by +0.002 (95% CI [−0.000, +0.010]; DeLong p = 0.40). Excluding it costs nothing measurable.</li>
+  <li><strong>Leakage screen.</strong> No model input has a univariate AUC above 0.90; the strongest is <code>repayment_score_12m</code> at 0.78. <code>max_days_past_due_12m</code> was checked separately for the 90+ target: 252 of the 494 defaults never reached 90 DPD in the prior 12 months, so it does not encode the outcome.</li>
+  <li><strong>SHAP vs LR agreement.</strong> Spearman ρ = 0.187 (p = 0.12) over 70 shared features, with 3 of the top 10 overlapping (DSCR, missed payments, average days past due). The untuned baseline (C = 1) spreads weight across correlated and one-hot columns (loan type and collateral type rank first), which is the coefficient instability described in F-15. Present this check as weak agreement, explained by multicollinearity.</li>
 </ul>
 
 <h2><span class="num">Section 03</span>Finding register: resolved</h2>
@@ -338,7 +361,7 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-02</span><span class="ftitle">Borrower-level leakage across splits</span><span class="st resolved">Resolved</span><span class="tag critical">Critical</span></div>
-  <p class="update"><b>Fix</b> <code>grouped_stratified_split</code> uses StratifiedGroupKFold on <code>customer_id</code>, 20 folds assigned 14 / 3 / 3. Customers spanning more than one split went from 1,557 to 0, enforced by an assert. Split sizes are 7,028 / 1,494 / 1,478 with default rates 13.3% / 13.5% / 12.0%. Assignments are saved to <code>data/processed/split_assignments.csv</code>.</p>
+  <p class="update"><b>Fix</b> <code>grouped_stratified_split</code> uses StratifiedGroupKFold on <code>customer_id</code>, 20 folds assigned 14 / 3 / 3. Customers spanning more than one split went from 1,557 to 0, enforced by an assert. The split is stratified on DPD severity, so both targets are balanced: sizes 6,956 / 1,490 / 1,554, 90+ DPD rates 4.9% / 5.2% / 4.7%, 30+ DPD rates 13.2% / 12.9% / 12.8%. Assignments are saved to <code>data/processed/split_assignments.csv</code>.</p>
   <div class="loc"><b>Where</b> src/data_prep.py · 02_preprocessing.ipynb split cell</div>
 </div>
 
@@ -350,7 +373,7 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-25</span><span class="ftitle">Committed results produced by code that no longer existed</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
-  <p class="update"><b>Fix</b> Notebooks 01 → 05 were executed in order with <code>jupyter nbconvert --execute</code> on fresh kernels in the pinned environment. 0 of 74 code cells are unexecuted and 0 error. Notebook 07's code was restored to the exact version that produced its outputs.</p>
+  <p class="update"><b>Fix</b> Notebooks 01 → 06 were executed in order with <code>jupyter nbconvert --execute</code> on fresh kernels in the pinned environment. 0 of 82 code cells are unexecuted and 0 error. The legacy SBA notebook's code was restored to the exact version that produced its outputs.</p>
   <div class="loc"><b>Where</b> all notebooks</div>
 </div>
 
@@ -362,13 +385,13 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-27</span><span class="ftitle">Threshold tuned on test, then rounded past its target</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
-  <p class="update"><b>Fix</b> <code>threshold_for_recall</code> takes the exact largest validation threshold meeting recall ≥ 0.75, with no rounding, and asserts it. The threshold is 0.1189, and test recall at it is 0.780.</p>
+  <p class="update"><b>Fix</b> <code>threshold_for_recall</code> takes the exact largest validation threshold meeting recall ≥ 0.75, with no rounding, and asserts it. For 90+ DPD the threshold is 0.0476, and test recall at it is 0.781.</p>
   <div class="loc"><b>Where</b> src/evaluate.py · 04 final-evaluation cell</div>
 </div>
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-05 · F-29</span><span class="ftitle">Interpretability: unexecuted notebook, missing macro plot, hard-coded conclusion</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
-  <p class="update"><b>Fix</b> Notebook 05 is executed. Macro features are looked up by their un-prefixed names, so fig13 now renders with four drivers. The explainer is chosen by model type (Linear for the LR champion, Tree otherwise). Waterfalls are chosen at the operating threshold: the median TP, the lowest-scored FN, and the median TN. The agreement check computes ρ = 0.415 instead of printing a fixed sentence.</p>
+  <p class="update"><b>Fix</b> Notebook 05 is executed. Macro features are looked up by their un-prefixed names, so fig13 now renders with four drivers. The explainer is chosen by model type (Linear for the LR champion, Tree otherwise). Waterfalls are chosen at the operating threshold: the median TP, the lowest-scored FN, and the median TN. The agreement check computes ρ (now 0.187) instead of printing a fixed sentence.</p>
   <div class="loc"><b>Where</b> 05_interpretability.ipynb · fig11–fig16</div>
 </div>
 
@@ -380,7 +403,7 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-07</span><span class="ftitle">No hyperparameter tuning</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
-  <p class="update"><b>Fix</b> Optuna TPE (seed 42) with 15–25 trials per family, maximising PR-AUC by grouped 3-fold CV on training data. Trial 0 is the default configuration. Total runtime is about 7 minutes.</p>
+  <p class="update"><b>Fix</b> Optuna TPE (seed 42) with 15–25 trials per family, maximising PR-AUC by grouped 3-fold CV on training data. Trial 0 is the default configuration. Total runtime is about 12 minutes per target.</p>
   <div class="loc"><b>Where</b> src/models.py tune · 04 tuning cell · models/tuned_params.json</div>
 </div>
 
@@ -392,7 +415,7 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-12</span><span class="ftitle">No feature engineering</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
-  <p class="update"><b>Fix</b> Ten features: <code>installment_to_revenue</code>, <code>outstanding_to_loan</code>, <code>is_unsecured</code>, <code>repayment_min_12m</code>, <code>repayment_trend_3m</code>, <code>rate_spread_pct</code>, <code>lending_rate_lag3</code>, <code>inflation_lag3</code>, <code>lending_rate_chg_3m</code> and <code>has_disaster_event</code>. They are documented in a table in notebook 02. <code>repayment_min_12m</code> is the fifth-strongest single feature (AUC 0.75).</p>
+  <p class="update"><b>Fix</b> Ten features: <code>installment_to_revenue</code>, <code>outstanding_to_loan</code>, <code>is_unsecured</code>, <code>repayment_min_12m</code>, <code>repayment_trend_3m</code>, <code>rate_spread_pct</code>, <code>lending_rate_lag3</code>, <code>inflation_lag3</code>, <code>lending_rate_chg_3m</code> and <code>has_disaster_event</code>. They are documented in a table in notebook 02. <code>repayment_min_12m</code> is the fifth-strongest single feature (AUC 0.74 for 90+ DPD).</p>
   <div class="loc"><b>Where</b> src/data_prep.py add_engineered_features · src/features.py</div>
 </div>
 
@@ -410,13 +433,13 @@ footer {
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-19 · F-31 · F-24</span><span class="ftitle">AWPLR/GDP claims; misleading EDA figures; data-quality notes</span><span class="st resolved">Resolved</span><span class="tag medium">Medium</span></div>
-  <p class="update"><b>Fix</b> The README and fig06 now say "lending rate" and note that there are 24 observations; the GDP claim is removed. fig08 shows the default rate by months on book for each disbursement cohort, explained as a cross-sectional approximation. fig10 is titled and explained as a generator check. All group charts show n. New cells assert the 30+ DPD target definition and record the balance, months-on-book and repeat-customer observations.</p>
+  <p class="update"><b>Fix</b> The README and fig06 now say "lending rate" and note that there are 24 observations; the GDP claim is removed. fig08 shows the default rate by months on book for each disbursement cohort, explained as a cross-sectional approximation. fig10 is titled and explained as a generator check. All group charts show n. New cells derive and cross-tabulate both target definitions and record the balance, months-on-book and repeat-customer observations.</p>
   <div class="loc"><b>Where</b> 01_eda.ipynb · README.md</div>
 </div>
 
 <div class="finding closed">
   <div class="fhead"><span class="fid">F-21 · F-22 · F-32</span><span class="ftitle">Reproducibility, repo/documentation mismatch, notebook hygiene</span><span class="st resolved">Resolved</span><span class="tag medium">Medium</span></div>
-  <p class="update"><b>Fix</b> Requirements are pinned and complete. Caches are deleted. The global <code>warnings.filterwarnings('ignore')</code> and the <code>matplotlib.use('Agg')</code> call are removed. <code>src/</code> is populated and imported by notebooks 01–05, with no duplicated logic left in the notebooks. It is covered by 26 unit tests. The README structure matches the repository, 07 is renamed, and the stray <code>src/test.ipynb</code> is removed. The leakage check is a function with no global side effects and no longer reintroduces <code>days_past_due_current</code>. The 07 labels match its code.</p>
+  <p class="update"><b>Fix</b> Requirements are pinned and complete. Caches are deleted. The global <code>warnings.filterwarnings('ignore')</code> and the <code>matplotlib.use('Agg')</code> call are removed. <code>src/</code> is populated and imported by notebooks 01–06, with no duplicated logic left in the notebooks. It is covered by 30 unit tests. The README structure matches the repository, and the stray <code>src/test.ipynb</code> is removed. The leakage check is a function with no global side effects and no longer reintroduces <code>days_past_due_current</code>. The legacy notebook's labels match its code.</p>
   <div class="loc"><b>Where</b> requirements.txt · README.md · src/ · tests/ · 04 leakage-screen cell</div>
 </div>
 
@@ -424,6 +447,30 @@ footer {
   <div class="fhead"><span class="fid">F-04</span><span class="ftitle">Objective 1 had no output</span><span class="st resolved">Resolved</span><span class="tag high">High</span></div>
   <p class="update"><b>Status</b> This was resolved before this pass. The ten figures are now regenerated, with saved outputs in the notebook.</p>
   <div class="loc"><b>Where</b> 01_eda.ipynb · fig01–fig10</div>
+</div>
+
+<div class="finding closed">
+  <div class="fhead"><span class="fid">F-23</span><span class="ftitle">Institution and ethics statements</span><span class="st resolved">Resolved</span><span class="tag low">Low</span></div>
+  <p class="update"><b>Fixed</b> The ethics section now describes the synthetic data accurately and states the conditions under which PDPA and anonymisation would apply if real data is introduced. The licence line no longer names an institution.</p>
+  <div class="loc"><b>Where</b> README.md "Ethics" and "License"</div>
+</div>
+
+<div class="finding closed">
+  <div class="fhead"><span class="fid">F-10</span><span class="ftitle">Temporal split versus grouped split</span><span class="st resolved">Decided</span><span class="tag high">High</span></div>
+  <p class="update"><b>Decision</b> The customer-grouped split is kept as the main design, and the reason is recorded in the README and in the plan's deviations section. A 24-month window leaves too few recent defaults for a meaningful out-of-time test set (73 defaults in the current test split), and 1,557 customers hold loans in several periods, so a split that is both temporal and grouped would discard data. The split is now stratified on DPD severity so that both targets are balanced.</p>
+  <div class="loc"><b>Where</b> src/data_prep.py grouped_stratified_split · README "Split" · Implementation_Plan.md §13</div>
+</div>
+
+<div class="finding closed">
+  <div class="fhead"><span class="fid">F-11</span><span class="ftitle">Is <code>restructuring_flag</code> known before default?</span><span class="st resolved">Decided</span><span class="tag high">High</span></div>
+  <p class="update"><b>Decision</b> Excluded from every feature set (<code>src.features.SENSITIVITY_FEATURES</code>), because restructuring is usually a response to distress and the data has no timestamp to show otherwise. The sensitivity cell in notebook 04 now adds it back: +0.002 validation PR-AUC (95% CI [−0.000, +0.010], DeLong p = 0.40), so the conservative choice costs nothing measurable.</p>
+  <div class="loc"><b>Where</b> src/features.py · 04 restructuring-sensitivity cell</div>
+</div>
+
+<div class="finding closed">
+  <div class="fhead"><span class="fid">Decision</span><span class="ftitle">Target definition: 90+ DPD primary, 30+ DPD secondary</span><span class="st resolved">Decided</span><span class="tag high">High</span></div>
+  <p class="update"><b>Decision</b> <code>default_90dpd</code> (<code>days_past_due_current</code> ≥ 90; 494 loans, 4.9%) is the primary target: default under Sri Lankan non-performing classification and the SLFRS 9 default presumption, as the Implementation Plan intended. The shipped <code>default_status</code> (more than 30 DPD; 1,311 loans, 13.1%) is the SLFRS 9 Stage 2 backstop. It is kept as <code>default_30dpd</code>, and notebook 06 repeats the experiment for it. Both are derived and checked in <code>src.data_prep.add_targets</code>, with boundary tests.</p>
+  <div class="loc"><b>Where</b> src/data_prep.py add_targets · 01 target-definition cell · 06_target_robustness.ipynb</div>
 </div>
 
 </div>
@@ -435,71 +482,53 @@ footer {
 <div class="finding">
   <div class="fhead"><span class="fid">F-15</span><span class="ftitle">Multicollinearity in the linear model</span><span class="st partial">Partial</span><span class="tag medium">Medium</span></div>
   <p class="update"><b>Done</b> The exact dependencies are removed for the linear model only (<code>LINEAR_EXCLUDE</code>: province, sector_category, the 12-month and 3-month repayment averages, and engineered differences). One-hot encoding drops its first level. A VIF report is in notebook 04.</p>
-  <p><b>Remaining:</b> 10 of 80 inputs still have VIF > 10. The highest are <code>avg_days_past_due_12m</code> at 29.4, <code>total_external_risk_score</code> at 22.3 and <code>seasonal_repayment_risk_score</code> at 21.1. These are correlated measures of the same behaviour, not coding errors, and the tuned L2 penalty (C = 0.0056) keeps predictions stable. Individual coefficients should still not be read as independent effects, and the sign reversal between inflation and lending rate in fig13 is an example. Pruning further is a modelling choice about which correlated measures to keep, so I have not done it unilaterally.</p>
+  <p><b>Remaining:</b> 11 of 79 inputs still have VIF > 10. The highest are <code>avg_days_past_due_12m</code> at 29.4, <code>total_external_risk_score</code> at 22.3 and <code>seasonal_repayment_risk_score</code> at 20.8. These are correlated measures of the same behaviour, not coding errors, and the tuned L2 penalty (C = 0.0026) keeps predictions stable. The weak SHAP-vs-baseline agreement (ρ = 0.19) is a visible symptom. Individual coefficients should still not be read as independent effects, and the sign reversal between inflation and lending rate in fig13 is an example. Pruning further is a modelling choice about which correlated measures to keep, so I have not done it unilaterally.</p>
   <div class="loc"><b>Where</b> 04 VIF cell · fig13</div>
 </div>
 
-<div class="finding">
-  <div class="fhead"><span class="fid">F-23</span><span class="ftitle">Institution and ethics statements</span><span class="st partial">Partial</span><span class="tag low">Low</span></div>
-  <p class="update"><b>Done</b> The ethics section now describes the synthetic data accurately and states the conditions under which PDPA and anonymisation would apply if real data is introduced.</p>
-  <p><b>Remaining:</b> the licence line still says "University of Westminster", while the proposal in <code>docs/</code> is a Kingston-format submission (K2559213). Only you know which institution is correct, so I have left it unchanged.</p>
-  <div class="loc"><b>Where</b> README.md "License"</div>
-</div>
 
 </div>
 
 <h2><span class="num">Section 05</span>What I cannot resolve directly</h2>
 
-<p>These four findings, and three related decisions, are not code defects. Each needs new data, a methodological choice that belongs to you as the author, or information I don't have. For each one, the code now produces the evidence you need to decide or to write the limitation.</p>
+<p>These two findings are properties of the data, not code defects. The pipeline already produces the evidence needed to write each one up as a limitation, and it will accept better data without code changes.</p>
 
 <div class="register">
 
 <div class="finding">
   <div class="fhead"><span class="fid">F-01</span><span class="ftitle">The dataset generates its own labels: a hard performance ceiling</span><span class="st decision">Needs data</span><span class="tag critical">Critical</span></div>
-  <p>This is a property of the synthetic data, so no code change can remove it. On the new test split the generator column scores 0.824 / 0.488, and the champion is statistically indistinguishable from it (DeLong p = 0.25). <strong>Your options:</strong> obtain real or public loan-level data (the pipeline will take a new CSV with the same schema), or keep the synthetic data and write this result up as a finding. A model that recovers its data-generating process is the best possible outcome, and quantifying that is a mature limitation discussion. Notebook 04's final comparison table is ready-made evidence for it.</p>
-  <div class="loc"><b>Where</b> data/raw · 04 final-evaluation table</div>
-</div>
-
-<div class="finding">
-  <div class="fhead"><span class="fid">F-10</span><span class="ftitle">Temporal split versus grouped split</span><span class="st decision">Decision</span><span class="tag high">High</span></div>
-  <p>The split is now grouped by customer, which removes the borrower leakage. A temporal split (for example train 2024, validate 2025 H1, test 2025 H2) would simulate forward-looking early warning more honestly, but it conflicts with grouping: 1,557 customers hold loans in several periods, so a split that is both temporal and grouped means discarding those customers' later loans or accepting some leakage. It would also shrink the test set. <strong>This is a design choice</strong>, and it should be made consciously and justified in the methodology chapter. If you choose temporal, it is a change to one function, <code>grouped_stratified_split</code>, and a re-run.</p>
-  <div class="loc"><b>Where</b> src/data_prep.py</div>
-</div>
-
-<div class="finding">
-  <div class="fhead"><span class="fid">F-11</span><span class="ftitle">Is <code>restructuring_flag</code> known before default?</span><span class="st decision">Decision</span><span class="tag high">High</span></div>
-  <p>Whether restructuring precedes or follows distress in this portfolio is a domain question the data cannot answer. I added a sensitivity test instead. Removing the flag lowers the champion's validation PR-AUC by 0.0057 (95% CI [+0.0006, +0.0118]; DeLong p = 0.006). That is statistically detectable but small. <strong>Recommendation:</strong> if you cannot argue that restructuring is recorded before the 30-DPD event, add <code>"restructuring_flag"</code> to the dropped columns in notebook 02. The cost is about 0.006 PR-AUC.</p>
-  <div class="loc"><b>Where</b> 04 restructuring-sensitivity cell · 02 drop-list cell</div>
+  <p>No code change can remove this. On the test split the generator column scores 0.793 / 0.188 for 90+ DPD and 0.813 / 0.441 for 30+ DPD, and the champion is statistically indistinguishable from it on both (DeLong p = 0.40 and 0.14). <strong>Your options:</strong> obtain real or public loan-level data (the pipeline takes a new CSV with the same schema), or keep the synthetic data and write this up as a finding. A model that recovers its data-generating process under two default definitions is the best possible outcome on this data, and quantifying that is a mature limitation discussion. The final comparison tables in notebooks 04 and 06 are ready-made evidence.</p>
+  <div class="loc"><b>Where</b> data/raw · 04 final-evaluation table · 06 side-by-side table</div>
 </div>
 
 <div class="finding">
   <div class="fhead"><span class="fid">F-18</span><span class="ftitle">Macro variables carry only 24 observations</span><span class="st decision">Needs data</span><span class="tag medium">Medium</span></div>
-  <p>The national macro series take one value per month for 24 months. Lags and spreads were engineered, but they cannot add information that isn't there. The macro block's gain is +0.002 to +0.015 PR-AUC, and significant only for the two boosters. fig13 shows opposite signs for inflation and the lending rate, which is collinearity, not economics. Supporting Objective 3 properly needs real monthly CBSL series over a longer window. That is a data change; the pipeline already merges on period.</p>
-  <div class="loc"><b>Where</b> data/raw/External_Risk_Environment_Dataset.csv · 04 feature-set gains · fig13</div>
+  <p>The national macro series take one value per month for 24 months. Lags and spreads were engineered, but they cannot add information that isn't there. The macro block's gain is −0.005 to +0.010 PR-AUC at 90+ DPD and +0.005 to +0.012 at 30+ DPD, and no confidence interval excludes zero on either target. fig13 shows opposite signs for inflation and the lending rate, which is collinearity, not economics. Supporting Objective 3 properly needs real monthly CBSL series over a longer window, ideally including the 2022 crisis. The pipeline already merges on period.</p>
+  <div class="loc"><b>Where</b> data/raw/External_Risk_Environment_Dataset.csv · 04 and 06 feature-set gains · fig13</div>
 </div>
 
 </div>
 
-<h3>Related decisions, not numbered findings</h3>
+<h3>Optional additions, not findings</h3>
 <ul>
-  <li><strong>Target definition (30+ vs 90+ DPD).</strong> The target is now documented and asserted as 30+ DPD. The Implementation Plan says 90+ DPD (Basel). A 90+ target could be rebuilt from <code>days_past_due_current</code>, but that changes the research question and roughly halves the positives. Decide which one you are studying, and align <code>Implementation_Plan.md</code>, which I did not edit because it is your planning document.</li>
-  <li><strong>WoE scorecard baseline.</strong> The plan lists one. It was not built, and the README no longer claims it. Add it only if your examiners expect a classic scorecard.</li>
-  <li><strong>SHAP on a linear champion.</strong> With the LR as champion, SHAP values are linear contributions. If you want the "SHAP layer" to show non-linear effects, explain the best tree model (CatBoost, test ROC-AUC 0.811) alongside it. That is optional, a small addition to notebook 05, and not a defect.</li>
+  <li><strong>Fairness check.</strong> The plan's ethics checklist asks whether model errors differ across sectors and regions. It has not been done. Comparing recall and calibration by sector and province on the test set is a small addition to notebook 04, but with 73 test defaults many groups will hold only a handful, so it should be reported with counts.</li>
+  <li><strong>WoE scorecard baseline.</strong> The plan lists one as optional. It was not built, and the README does not claim it.</li>
+  <li><strong>SHAP on a linear champion.</strong> With the LR as champion, SHAP values are linear contributions. To show non-linear effects, explain the best tree model (CatBoost, test ROC-AUC 0.780) alongside it in notebook 05.</li>
 </ul>
 
 <h2><span class="num">Section 06</span>Coverage against the six objectives</h2>
 
 <div class="tablewrap">
 <table>
-  <caption>Status after remediation. "Aug" is the first audit.</caption>
+  <caption>Status with the 90+ DPD primary target. "Aug" is the first audit.</caption>
   <thead><tr><th>#</th><th>Objective</th><th>Aug</th><th>Now</th><th>Evidence</th></tr></thead>
   <tbody>
-    <tr><td class="n">1</td><td class="name">Default patterns by sector, region, time</td><td>None</td><td><strong>Done</strong></td><td>10 figures with counts; sector spread 6.5–19.7%; cohort curve; trend chart</td></tr>
-    <tr><td class="n">2</td><td class="name">Engineer borrower / behavioural / macro features</td><td>Partial</td><td><strong>Done</strong></td><td>10 engineered features; ablation with significance tests</td></tr>
-    <tr><td class="n">3</td><td class="name">Quantify macroeconomic impact</td><td>Weak</td><td>Done, limited</td><td>+0.002 to +0.015 PR-AUC with CIs; fig13. Limited by 24 observations (F-18)</td></tr>
-    <tr><td class="n">4</td><td class="name">Logistic baseline vs ML models</td><td>Caveated</td><td><strong>Done</strong></td><td>Tuned comparison, DeLong and paired bootstrap: no family beats LR significantly</td></tr>
-    <tr><td class="n">5</td><td class="name">ROC/PR-AUC, KS, calibration; recall-optimised</td><td>Partial</td><td><strong>Done</strong></td><td>Full metric layer with CIs; validation threshold meets recall 0.78 on test</td></tr>
-    <tr><td class="n">6</td><td class="name">SHAP layer and risk-tiering</td><td>None</td><td><strong>Done</strong></td><td>fig11–fig17; tiers well calibrated and monotone</td></tr>
+    <tr><td class="n">1</td><td class="name">Default patterns by sector, region, time</td><td>None</td><td><strong>Done</strong></td><td>10 figures with counts at 90+ DPD; sector spread 2.7–7.3%, province 3.5–6.1%; cohort curve; trend chart</td></tr>
+    <tr><td class="n">2</td><td class="name">Engineer borrower / behavioural / macro features</td><td>Partial</td><td><strong>Done</strong></td><td>10 engineered features; ablation with significance tests on two targets</td></tr>
+    <tr><td class="n">3</td><td class="name">Quantify macroeconomic impact</td><td>Weak</td><td>Done, limited</td><td>No macro gain distinguishable from zero on either target, with CIs; fig13. Limited by 24 observations (F-18)</td></tr>
+    <tr><td class="n">4</td><td class="name">Logistic baseline vs ML models</td><td>Caveated</td><td><strong>Done</strong></td><td>Tuned comparison with DeLong and paired bootstrap: LR better than RF, XGBoost and LightGBM at 90+ DPD, tied with CatBoost; repeated at 30+ DPD</td></tr>
+    <tr><td class="n">5</td><td class="name">ROC/PR-AUC, KS, calibration; recall-optimised</td><td>Partial</td><td><strong>Done</strong></td><td>Full metric layer with CIs; validation threshold gives recall 0.78 on test at 90+ DPD</td></tr>
+    <tr><td class="n">6</td><td class="name">SHAP layer and risk-tiering</td><td>None</td><td><strong>Done</strong></td><td>fig11–fig17; tiers monotone and well calibrated; Watch and above captures 74% of defaults</td></tr>
   </tbody>
   </table>
 </div>
@@ -507,18 +536,18 @@ footer {
 <h2><span class="num">Section 07</span>Next steps</h2>
 
 <ol class="steps">
-  <li><b>Review the working tree and commit.</b> Nothing has been committed. The diff spans <code>src/</code>, <code>tests/</code>, the six notebooks (with outputs), 19 figures, the README and requirements, plus the removal of <code>src/test.ipynb</code>. A reasonable split is one commit for <code>src/</code> + <code>tests/</code> + 02, one for 03–05, and one for 01 + documentation.</li>
-  <li><b>Make the three decisions in Section 05:</b> split design (F-10), <code>restructuring_flag</code> (F-11), and the target definition. Each is a one-line change followed by a re-run of 02 → 05 (about 10 minutes, mostly tuning).</li>
-  <li><b>Fix the institution line</b> in the README (F-23), and align <code>Implementation_Plan.md</code> with what was built. It still lists <code>src/train.py</code> and the 90+ DPD target.</li>
-  <li><b>Write the results chapter around the ablation,</b> not the model ranking. Behavioural history is the signal, macro adds little, model families are statistically tied, and the champion reaches the generator ceiling. Every number for that chapter now has a cell it came from.</li>
+  <li><b>Review and commit this pass.</b> It changes <code>src/data_prep.py</code>, <code>src/features.py</code>, two test files, notebooks 01–05 (re-executed, with new figures), the new notebook 06, the README, <code>Implementation_Plan.md</code> and this audit. Tag the commit (for example <code>results-v1</code>) and take every number in the dissertation from it.</li>
+  <li><b>Write the results chapter around the ablation and the two targets.</b> Behavioural history is the signal, macro adds nothing measurable, the logistic regression matches or beats the tree models, and the champion reaches the generator ceiling under both default definitions. The 30+ DPD run is the robustness check.</li>
+  <li><b>Discuss the operating point honestly.</b> At 90+ DPD, catching 78% of defaults means flagging 35% of the book with 10% precision. The tiers give a better operational story: Watch and above holds 74% of defaults in 34% of the book, and High and Critical hold 27% of defaults in 6%.</li>
+  <li><b>Optional:</b> the fairness check by sector and province, and a SHAP view of CatBoost (Section 05).</li>
 </ol>
 
 <div class="callout">
-<p><strong>On reproducing these results.</strong> With the pinned requirements installed, <code>python -m pytest</code> checks <code>src/</code> in seconds without any data. Then, with <code>data/raw/</code> in place, run notebooks 01 → 05 in order on fresh kernels. Seeds are fixed at 42 throughout, including Optuna's sampler, so the tables above should reproduce. Small last-digit differences are possible across library builds.</p>
+<p><strong>On reproducing these results.</strong> With the pinned requirements installed, <code>python -m pytest</code> checks <code>src/</code> in seconds without any data. Then, with <code>data/raw/</code> in place, run notebooks 01 → 06 in order on fresh kernels. Seeds are fixed at 42 throughout, including Optuna's sampler, so the tables above should reproduce. Small last-digit differences are possible across library builds.</p>
 </div>
 
 <footer>
-  Remediation and audit by Claude Code. All code changes are uncommitted in the working tree. Results are from executing notebooks 01–05 with nbconvert in the vision_env environment (Python 3.10, versions as pinned in requirements.txt). Notebook 07 was not re-executed; its code was restored to the version that produced its saved outputs.
+  Remediation and audit by Claude Code. Results are from executing notebooks 01–06 with nbconvert in the vision_env environment (Python 3.10, versions as pinned in requirements.txt). The legacy SBA notebook was not re-executed; its code was restored to the version that produced its saved outputs.
 </footer>
 
 </div>
