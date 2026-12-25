@@ -1,4 +1,5 @@
 """Feature-set definitions and exact column selection for the two preprocessing tracks."""
+import numpy as np
 import pandas as pd
 
 BASELINE_FEATURES = [
@@ -63,10 +64,28 @@ ONE_HOT_BASES = {"loan_type", "collateral_type"}
 #   rate_spread_pct      = interest_rate_pct - lending_rate_pct
 #   lending_rate_chg_3m  = lending_rate_pct - lending_rate_lag3
 #   is_unsecured         = the collateral_type_Unsecured dummy
-LINEAR_EXCLUDE = {
+EXACT_LINEAR_DEPENDENCIES = {
     "province", "sector_category", "repayment_score_12m", "repayment_score_last_3m", "repayment_trend_3m",
     "rate_spread_pct", "lending_rate_chg_3m", "is_unsecured",
 }
+
+# Near-collinear features removed for the linear model by prune_by_vif (threshold 10) on the FS3
+# training inputs, in the order dropped (VIF at removal). Each is largely restated by a column kept:
+#   avg_days_past_due_12m      29.4  <- missed_payments_12m, max_days_past_due_12m, monthly scores
+#   total_external_risk_score  20.9  <- the individual external-risk scores it aggregates
+#   loan_amount_lkr_mn         18.6  <- outstanding_balance_lkr_mn, monthly_installment_lkr
+#   import_dependency          14.3  <- sector-level attributes and the target-encoded sme_sector
+#   sector_baseline_risk_score 11.7  <- target-encoded sme_sector
+#   repayment_min_12m          11.2  <- the monthly repayment scores it is computed from
+#   has_disaster_event         11.1  <- natural_disaster_event, disaster_severity_score
+# Notebook 04 re-runs the pruning on the training data and asserts it reproduces this list.
+VIF_THRESHOLD = 10.0
+VIF_EXCLUDE = {
+    "avg_days_past_due_12m", "total_external_risk_score", "loan_amount_lkr_mn", "import_dependency",
+    "sector_baseline_risk_score", "repayment_min_12m", "has_disaster_event",
+}
+
+LINEAR_EXCLUDE = EXACT_LINEAR_DEPENDENCIES | VIF_EXCLUDE
 
 TRACK = {
     "Logistic Regression": "encoded",
@@ -101,6 +120,32 @@ def columns_for(model_name, columns, feature_set, extra=()):
     """Columns a model uses for a feature set; `extra` adds features (e.g. SENSITIVITY_FEATURES)."""
     exclude = LINEAR_EXCLUDE if model_name == "Logistic Regression" else ()
     return select_columns(columns, list(FEATURE_SETS[feature_set]) + list(extra), exclude)
+
+
+def vif(frame):
+    """Variance inflation factor of every column (the diagonal of the inverse correlation matrix).
+
+    Equal to statsmodels' VIF computed with an intercept, without refitting one regression per column.
+    """
+    corr = np.corrcoef(np.asarray(frame, dtype=float), rowvar=False)
+    return pd.Series(np.diag(np.linalg.inv(corr)), index=frame.columns, name="VIF")
+
+
+def prune_by_vif(frame, threshold=VIF_THRESHOLD):
+    """Repeatedly drop the raw feature with the highest VIF until every VIF is below `threshold`.
+
+    All encoded columns of a feature (e.g. its one-hot levels) are dropped together.
+    Returns (dropped features in order, VIF at removal) and the remaining frame.
+    """
+    current, dropped = frame, []
+    while current.shape[1] > 1:
+        v = vif(current)
+        if v.max() < threshold:
+            break
+        feature = source_feature(v.idxmax())
+        dropped.append((feature, float(v.max())))
+        current = current.drop(columns=[c for c in current.columns if source_feature(c) == feature])
+    return dropped, current
 
 
 def align_categories(*frames):

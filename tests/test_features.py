@@ -1,7 +1,11 @@
+import numpy as np
 import pandas as pd
+from statsmodels.stats.outliers_influence import variance_inflation_factor
+from statsmodels.tools.tools import add_constant
 
 from src.features import (
-    FEATURE_SETS, SENSITIVITY_FEATURES, align_categories, columns_for, select_columns, source_feature,
+    FEATURE_SETS, LINEAR_EXCLUDE, SENSITIVITY_FEATURES, VIF_EXCLUDE, align_categories, columns_for,
+    prune_by_vif, select_columns, source_feature, vif,
 )
 
 ENCODED_COLUMNS = [
@@ -40,6 +44,50 @@ def test_linear_model_drops_redundant_columns_but_trees_keep_them():
     assert "tgt__province" not in lr and "tgt__district" in lr          # province is determined by district
     assert "num__repayment_score_12m" not in lr                         # mean of the monthly scores
     assert "tgt__province" in rf and "num__repayment_score_12m" in rf
+
+
+def _collinear_frame(n=500, seed=0):
+    rng = np.random.default_rng(seed)
+    a, b, c = rng.normal(size=(3, n))
+    return pd.DataFrame({
+        "num__a": a, "num__b": b, "num__c": c,
+        "num__a_plus_b": a + b + rng.normal(scale=0.05, size=n),   # near-duplicate of a + b
+    })
+
+
+def test_vif_matches_statsmodels():
+    frame = _collinear_frame()
+    X = add_constant(frame)
+    expected = [variance_inflation_factor(X.values, i) for i in range(1, X.shape[1])]
+    assert np.allclose(vif(frame).to_numpy(), expected, rtol=1e-6)
+
+
+def test_prune_by_vif_removes_one_redundant_feature_and_stops():
+    dropped, remaining = prune_by_vif(_collinear_frame())
+    assert len(dropped) == 1 and dropped[0][1] >= 10
+    assert remaining.shape[1] == 3 and vif(remaining).max() < 10
+    assert "num__c" in remaining                                    # independent column is never touched
+
+
+def test_prune_by_vif_drops_all_levels_of_a_feature_together():
+    rng = np.random.default_rng(1)
+    level = rng.integers(0, 3, size=600)
+    frame = pd.DataFrame({
+        "ohe__loan_type_A": (level == 0).astype(float), "ohe__loan_type_B": (level == 1).astype(float),
+        "num__x": rng.normal(size=600),
+    })
+    frame["num__type_score"] = 2 * frame["ohe__loan_type_A"] - frame["ohe__loan_type_B"] + rng.normal(scale=0.01, size=600)
+    dropped, remaining = prune_by_vif(frame)
+    kept = {source_feature(c) for c in remaining.columns}
+    assert all(f not in kept for f, _ in dropped)                   # no feature left half-dropped
+    assert "x" in kept
+
+
+def test_vif_exclusions_apply_only_to_the_linear_model():
+    assert VIF_EXCLUDE <= LINEAR_EXCLUDE
+    cols = ["num__loan_amount_lkr_mn", "num__loan_term_months"]
+    assert "num__loan_amount_lkr_mn" not in columns_for("Logistic Regression", cols, "FS1_Baseline")
+    assert "num__loan_amount_lkr_mn" in columns_for("Random Forest", cols, "FS1_Baseline")
 
 
 def test_align_categories_gives_identical_codes_across_splits():
