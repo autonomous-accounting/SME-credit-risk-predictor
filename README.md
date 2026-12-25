@@ -19,7 +19,7 @@ An interpretable, AI-based early-warning framework that predicts SME loan defaul
 
 - **The data is synthetic.** `Customer_Loan_Dataset_10000.csv` (10,000 loans, 5,712 customers) and `External_Risk_Environment_Dataset.csv` (24 months × 9 provinces × 14 sectors) are simulated, and both say so in every row. Results demonstrate a transferable methodology on a simulated Sri Lankan SME portfolio; they are not measurements of real default behaviour.
 - **Target definition: 90+ DPD (primary).** `default_90dpd` = 1 when `days_past_due_current` ≥ 90 (494 of 10,000 loans, 4.9%). This is default under Sri Lankan non-performing classification and the SLFRS 9 default presumption. The shipped `default_status` is the more-than-30-days-past-due flag (SLFRS 9 Stage 2, 13.1%); it is kept as a secondary target, `default_30dpd`, and the full experiment is repeated for it in notebook 06.
-- **Performance ceiling.** The dataset ships `estimated_probability_of_default`, the generator of the shipped labels. It is excluded as leakage, but it fixes the achievable ceiling. On the test split, for 90+ DPD it scores ROC-AUC 0.793 / PR-AUC 0.188 and the champion (0.787 / 0.193) is statistically indistinguishable from it (DeLong p = 0.40); for 30+ DPD it scores 0.813 / 0.441 against the champion's 0.806 / 0.440 (p = 0.14).
+- **Performance ceiling.** The dataset ships `estimated_probability_of_default`, the generator of the shipped labels. It is excluded as leakage, but it fixes the achievable ceiling. On the test split, for 90+ DPD it scores ROC-AUC 0.793 / PR-AUC 0.188 and the champion (CatBoost, 0.780 / 0.183) is statistically indistinguishable from it (DeLong p = 0.16); for 30+ DPD it scores 0.813 / 0.441 against the champion's (logistic regression) 0.807 / 0.442 (p = 0.16).
 - **Macro signal.** National macro series take one value per period, so they contain only 24 distinct observations. Macro conclusions carry that limitation. There is no GDP series in the data.
 - **Split.** Train / validation / test (≈70/15/15) is grouped by `customer_id`, so no borrower appears in two partitions, and stratified on DPD severity (0-30 / 31-89 / 90+) so both targets are balanced across partitions. The dataset's own `model_training_split` column is not used, because it placed 1,557 customers in more than one split. A temporal (out-of-time) split was considered and not used: 24 months of data leave too few recent defaults for a meaningful out-of-time test set.
 - **`restructuring_flag` is excluded.** A loan is usually restructured because the borrower is already in difficulty, and the data has no timestamp showing the flag precedes the snapshot. Notebook 04 reports the champion with it added back as a sensitivity check.
@@ -37,7 +37,7 @@ sme-credit-risk-predictor/
 ├── notebooks/            # run in order, top to bottom, on a fresh kernel
 │   ├── 01_eda.ipynb                     # merge + Objective 1 figures (fig01-fig10)
 │   ├── 02_preprocessing.ipynb           # feature engineering, grouped split, dual-track encoding
-│   ├── 03_baseline_models.ipynb         # logistic regression baseline (saved for 05)
+│   ├── 03_baseline_models.ipynb         # untuned logistic regression reference
 │   ├── 04_ml_models.ipynb               # tuning, ablation, imbalance experiment, final evaluation, tiers
 │   ├── 05_interpretability.ipynb        # SHAP global / local, macro dependence, SHAP-vs-LR check
 │   ├── 06_target_robustness.ipynb       # full experiment repeated for the 30+ DPD target
@@ -45,7 +45,7 @@ sme-credit-risk-predictor/
 ├── src/                  # reusable functions imported by the notebooks
 │   ├── data_prep.py      # merge, targets (90+ / 30+ DPD), engineered features, grouped split
 │   ├── preprocessing.py  # domain imputation, Track A / Track B ColumnTransformers
-│   ├── features.py       # feature sets, column selection, category alignment
+│   ├── features.py       # feature sets, column selection, VIF pruning, category alignment
 │   ├── models.py         # model factory, SMOTE/SMOTENC, Optuna tuning with grouped CV
 │   └── evaluate.py       # KS, Gini, DeLong, bootstrap CIs, threshold selection, risk tiers
 ├── tests/                # pytest unit tests for src/ (run: python -m pytest)
@@ -113,7 +113,8 @@ All random seeds are fixed at `42`. `requirements.txt` pins the versions the not
 - **Tuning:** Optuna, maximising PR-AUC by grouped 3-fold CV on the training data. Tree counts are tuned, so nothing is early-stopped on validation.
 - **Ablation:** three cumulative feature sets: FS1 borrower, FS2 + behavioural, FS3 + macro.
 - **Imbalance:** a controlled three-arm experiment comparing no treatment, class weights, and SMOTE / SMOTENC. Each model keeps the same inputs in every arm.
-- **Champion:** selected on validation PR-AUC, Platt-calibrated on validation, and evaluated once on test.
+- **Linear-model inputs:** exact linear dependencies and seven near-collinear features (removed by iterative VIF pruning, threshold 10) are excluded for the logistic regression only, so every remaining VIF is below 10 (max 7.6). Tree models keep all columns.
+- **Champion:** selected on validation PR-AUC, Platt-calibrated on validation, and evaluated once on test. At 90+ DPD this is CatBoost (FS3), ahead of logistic regression by 0.002 validation PR-AUC, a difference that is not significant (DeLong p = 0.68); on test the two are also tied (p = 0.43). At 30+ DPD logistic regression is champion.
 
 ---
 
