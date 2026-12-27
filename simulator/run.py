@@ -4,6 +4,7 @@
 
 Outputs (all keyed by loan_id / customer_id / observation_period):
   sme_loan_snapshots.parquet / .csv  one row per sampled loan per quarter: features + 12-month outcomes
+  loan_applications.parquet / .csv   one row per application (approved and declined) with 12-month outcome
   loans.parquet                      one row per loan: origination terms and how it ended
   loan_monthly_performance.parquet   one row per loan per month: balance, due, paid, DPD, status
   environment_monthly.csv            per month x district x sector: real drivers + simulated shock indices
@@ -17,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import config as C, engine, environment, snapshots
+from . import applications, config as C, engine, environment, snapshots
 
 STATUS = {0: "current", 1: "in_arrears", 2: "moratorium", 4: "default_90dpd", 5: "repaid", 6: "prepaid"}
 
@@ -70,6 +71,7 @@ def main():
     t0 = time.time()
     E = environment.build()
     sim = engine.Simulator(E, n=a.businesses, seed=a.seed)
+    sim.app_recorder = applications.ApplicationRecorder(seed=a.seed + 2)
     rec = snapshots.SnapshotRecorder(a.sample_fraction, a.oracle_reps, seed=a.seed + 1)
     sim.run(snapshot_hook=rec)
     print(f"simulated {a.businesses:,} businesses, {sim.next_loan:,} loans in {time.time() - t0:.0f}s", flush=True)
@@ -78,6 +80,10 @@ def main():
     snap, panel = snapshots.attach_labels(snap, sim)
     oracle = rec.oracle(sim)
     print(f"oracle PD done ({a.oracle_reps} paths per row) at {time.time() - t0:.0f}s", flush=True)
+
+    apps = sim.app_recorder.finalize(sim)
+    apps.to_parquet(out / "loan_applications.parquet", index=False)
+    apps.to_csv(out / "loan_applications.csv", index=False)
 
     snap.insert(0, "snapshot_id", [f"S{i:07d}" for i in range(len(snap))])
     pd.DataFrame({"snapshot_id": snap.snapshot_id, "oracle_pd_12m": oracle.round(4)}).to_csv(out / "oracle_pd.csv", index=False)
@@ -116,7 +122,8 @@ def main():
 
     y = snap.default_90dpd_12m
     print(f"snapshots {len(snap):,} rows, {snap.customer_id.nunique():,} customers, 90+ DPD rate {y.mean():.3%}, "
-          f"30+ DPD rate {snap.default_30dpd_12m.mean():.3%}; loans {len(loans):,}; panel {len(panel):,} rows; "
+          f"30+ DPD rate {snap.default_30dpd_12m.mean():.3%}; applications {len(apps):,} "
+          f"({(apps.decision == 'approved').mean():.1%} approved); loans {len(loans):,}; panel {len(panel):,} rows; "
           f"{time.time() - t0:.0f}s")
 
 

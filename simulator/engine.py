@@ -57,6 +57,19 @@ def sigmoid(x):
     return 1 / (1 + np.exp(-x))
 
 
+def subset(P, idx):
+    """Copy of a population restricted (and possibly repeated) to the rows in idx."""
+    import copy
+    Q = copy.copy(P)
+    for k, v in vars(P).items():
+        if isinstance(v, np.ndarray) and v.shape[:1] == (P.n,):
+            setattr(Q, k, v[idx].copy())
+        elif isinstance(v, dict) and v and all(isinstance(x, np.ndarray) for x in v.values()):
+            setattr(Q, k, {kk: vv[idx].copy() for kk, vv in v.items()})
+    Q.n = len(idx)
+    return Q
+
+
 class Population:
     """Static business attributes and dynamic state, one row per business (at most one loan at a time)."""
 
@@ -130,6 +143,7 @@ class Simulator:
         self.loans, self.panel, self.snap_states = [], [], {}
         self.record_panel = record_panel
         self.next_loan = 0
+        self.app_recorder = None
         self.mor = [(_p(a).ordinal, _p(b).ordinal, None if s is None else [C.SECTORS.index(x) for x in s], k, u)
                     for a, b, s, k, u in MORATORIA]
 
@@ -329,33 +343,41 @@ class Simulator:
         if not apply.any():
             return
         i = np.flatnonzero(apply)
+        m = len(i)
         mrev = P.monthly_rev_nominal(self.env, t)[i] * np.exp(P.e[i] + P.growth[i] * (tord - _p(C.SIM_START).ordinal) / 12)
-        rep_dscr = np.where(np.isnan(P.rep["dscr"][i]), 1.6 + 0.5 * P.q[i] + 0.5 * rng.standard_normal(len(i)), P.rep["dscr"][i])
+        annual = 12 * mrev
+        # First-time applicants supply financials in the application pack.
+        need = np.isnan(P.rep["revenue"][i])
+        if need.any():
+            j = i[need]
+            P.rep["revenue"][j] = annual[need] * np.exp(P.misreport[j])
+            P.rep["margin"][j] = 100 * (1 - P.var_share[j] - P.fixed_share[j] + 0.5 * P.misreport[j])
+            P.rep["dscr"][j] = 1.6 + 0.5 * P.q[j] + 0.5 * rng.standard_normal(len(j))
+            P.rep["current_ratio"][j] = np.exp(0.35 + 0.06 * P.q[j] + 0.45 * rng.standard_normal(len(j)))
+            P.rep["dti"][j] = 0.3 * np.exp(0.4 * rng.standard_normal(len(j)))
+            P.rep_fy[j] = tord
+        rep_dscr = P.rep["dscr"][i]
         crib = self._crib(P, i, rng)
         sector_view = self.env["rev_shock"][t, P.district[i], P.sector[i]]
         score = (0.6 * np.log(np.clip(rep_dscr, 0.2, 10)) + 0.004 * (crib - 600) + 0.01 * (P.digital_base[i] - 40)
                  - 1.2 * (P.prev_defaults[i] > 0) + 1.5 * sector_view + 0.3 * np.log(P.rev_base[i] / 10)
-                 + 0.6 * rng.standard_normal(len(i)))
+                 + 0.6 * rng.standard_normal(m))
         tourism_freeze = (P.sector[i] == C.SECTORS.index("Tourism and Hospitality")) & (_p("2019-05") <= per <= _p("2019-12"))
-        ok = score > -0.35 + underwriting_shift(per) + 0.6 * tourism_freeze
-        i, score, mrev, rep_dscr = i[ok], score[ok], mrev[ok], rep_dscr[ok]
-        if len(i) == 0:
-            return
-        m = len(i)
+        score_ok = score > -0.35 + underwriting_shift(per) + 0.6 * tourism_freeze
+
+        # Proposed terms for every applicant (the bank prices before it decides).
         names = list(C.LOAN_TYPES)
         shares = np.array([C.LOAN_TYPES[x][0] for x in names]); shares /= shares.sum()
         lt = rng.choice(len(names), m, p=shares)
         cnames = list(C.COLLATERAL)
         cshares = np.array([C.COLLATERAL[x][0] for x in cnames]); cshares /= cshares.sum()
         co = rng.choice(len(cnames), m, p=cshares)
-        annual = 12 * mrev
         lo = np.array([C.LOAN_TYPES[names[x]][4][0] for x in lt]); hi = np.array([C.LOAN_TYPES[names[x]][4][1] for x in lt])
-        amount = np.maximum(0.25 * envt.price_level, annual * rng.uniform(lo, hi))
+        requested = np.maximum(0.25 * envt.price_level, annual * rng.uniform(lo, hi))
         tmin = np.array([C.LOAN_TYPES[names[x]][1] for x in lt]); tmax = np.array([C.LOAN_TYPES[names[x]][2] for x in lt])
         term = (np.round(rng.uniform(tmin, tmax) / 6) * 6).astype(int); term = np.maximum(term, tmin)
         ltv = rng.uniform(0.40, 0.85, m)
         secured = ~np.isin(np.array(cnames)[co], ["Personal Guarantee", "Unsecured"])
-        cval = np.where(secured, amount / ltv, 0.0)
         spread = np.clip(2.6 - 0.8 * score + np.where(secured, 0, 1.8) + np.where(lt == 2, 1.0, 0) + 0.4 * rng.standard_normal(m), 0.5, 9)
         floating = (rng.random(m) < 0.75) & (lt != 4)
         rate = envt.awpr_pct + spread
@@ -372,40 +394,52 @@ class Simulator:
         io = np.isin(lt, [2, 4]) | (lt == 3)
         factor = np.where(io, rate / 1200, annuity(1.0, rate, term))
         capacity = rep_margin * annual / 12 / target - P.other_loans[i] * 0.015 * annual / 12
-        amount = np.minimum(amount, np.maximum(capacity, 0) / factor)
-        keep = amount >= 0.25 * envt.price_level
-        if not keep.all():
-            i, score, annual, amount, term, lt, co, ltv, rate, rkind, spread, rep_dscr = (
-                x[keep] for x in (i, score, annual, amount, term, lt, co, ltv, rate, rkind, spread, rep_dscr))
-            m = len(i)
-            if m == 0:
-                return
-        secured = ~np.isin(np.array(cnames)[co], ["Personal Guarantee", "Unsecured"])
-        cval = np.where(secured, amount / ltv, 0.0)
+        sized = np.minimum(requested, np.maximum(capacity, 0) / factor)
+        capacity_ok = sized >= 0.25 * envt.price_level
+        approve = score_ok & capacity_ok
+        # Declined for capacity: the counterfactual is the loan as requested; otherwise the sized loan.
+        amount = np.where(capacity_ok, sized, requested)
+        terms = dict(lt=lt, co=co, amount=amount, term=term, ltv=ltv, rate=rate, rkind=rkind, spread=spread)
+
+        ok = np.flatnonzero(approve)
+        ids = np.full(m, -1)
+        if len(ok):
+            ids[ok] = self._assign_loan(P, i[ok], {k: v[ok] for k, v in terms.items()}, tord, rng, book=True)
+
+        if self.app_recorder is not None and self.app_recorder.active(per):
+            decision = np.where(approve, "approved", np.where(~score_ok, "declined_score", "declined_capacity"))
+            self.app_recorder.record(self, P, i, t, terms, decision, ids, rng)
+            dec = np.flatnonzero(~approve)
+            if len(dec):
+                Q = subset(P, i[dec])
+                self._assign_loan(Q, np.arange(len(dec)), {k: v[dec] for k, v in terms.items()}, tord, rng, book=False)
+                self.app_recorder.store_counterfactual(t, Q, dec)
+
+    def _assign_loan(self, P, i, tr, tord, rng, book):
+        """Put a loan with terms tr on businesses i of population P; book=True also registers it."""
+        m = len(i)
+        cnames = list(C.COLLATERAL); names = list(C.LOAN_TYPES)
+        secured = ~np.isin(np.array(cnames)[tr["co"]], ["Personal Guarantee", "Unsecured"])
+        cval = np.where(secured, tr["amount"] / tr["ltv"], 0.0)
         P.has_loan[i] = True
-        ids = np.arange(self.next_loan, self.next_loan + m); self.next_loan += m
+        ids = np.arange(self.next_loan, self.next_loan + m) if book else np.full(m, -1)
+        if book:
+            self.next_loan += m
         P.loan_id[i] = ids
-        P.principal[i] = amount; P.outstanding[i] = amount; P.rate[i] = rate; P.spread[i] = spread
-        P.ltype[i] = lt; P.coll[i] = co; P.coll_value[i] = cval; P.term[i] = term; P.remaining[i] = term
+        P.principal[i] = tr["amount"]; P.outstanding[i] = tr["amount"]; P.rate[i] = tr["rate"]; P.spread[i] = tr["spread"]
+        P.ltype[i] = tr["lt"]; P.coll[i] = tr["co"]; P.coll_value[i] = cval; P.term[i] = tr["term"]; P.remaining[i] = tr["term"]
         P.mob[i] = 0; P.k[i] = 0; P.arrears[i] = 0; P.mor_left[i] = 0; P.restructured[i] = 0; P.restr_month[i] = -1
-        P.disb[i] = tord; P.rate_kind[i] = rkind
-        P.grace_left[i] = np.where(lt == 3, rng.choice([6, 12], m), 0)
+        P.disb[i] = tord; P.rate_kind[i] = tr["rkind"]
+        P.grace_left[i] = np.where(tr["lt"] == 3, rng.choice([6, 12], m), 0)
         P.inst[i] = self._instalment(P, i)
         P.hist_score[i] = np.nan; P.hist_k[i] = 0; P.hist_mor[i] = False; P.hist_dpd[i] = 0
-        need = np.isnan(P.rep["revenue"][i])  # first loan: the application pack supplies financials
-        if need.any():
-            j = i[need]
-            P.rep["revenue"][j] = annual[need] * np.exp(P.misreport[j])
-            P.rep["margin"][j] = 100 * (1 - P.var_share[j] - P.fixed_share[j] + 0.5 * P.misreport[j])
-            P.rep["dscr"][j] = rep_dscr[need]
-            P.rep["current_ratio"][j] = np.exp(0.2 + 0.2 * P.q[j] + 0.25 * rng.standard_normal(len(j)))
-            P.rep["dti"][j] = amount[need] / annual[need]
-            P.rep_fy[j] = tord
-        for k_, ii in enumerate(i):
-            self.loans.append(dict(loan_id=int(ids[k_]), customer=int(ii), start_month=tord, loan_type=names[lt[k_]],
-                                   collateral_type=cnames[co[k_]], amount=float(amount[k_]), term=int(term[k_]),
-                                   rate_at_origination=float(rate[k_]), rate_kind=int(rkind[k_]),
-                                   collateral_value=float(cval[k_]), end_month=None, end_reason=None))
+        if book:
+            for k_, ii in enumerate(i):
+                self.loans.append(dict(loan_id=int(ids[k_]), customer=int(ii), start_month=tord, loan_type=names[tr["lt"][k_]],
+                                       collateral_type=cnames[tr["co"][k_]], amount=float(tr["amount"][k_]), term=int(tr["term"][k_]),
+                                       rate_at_origination=float(tr["rate"][k_]), rate_kind=int(tr["rkind"][k_]),
+                                       collateral_value=float(cval[k_]), end_month=None, end_reason=None))
+        return ids
 
     def _crib(self, P, i, rng):
         """Credit bureau (CRIB) style score, 250-900: other-lender history plus own past defaults."""

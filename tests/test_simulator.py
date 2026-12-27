@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from simulator import config as C, engine, environment, snapshots
+from simulator import applications, config as C, engine, environment, snapshots
 
 
 @pytest.fixture(scope="module")
@@ -13,11 +13,18 @@ def env():
 @pytest.fixture(scope="module")
 def small_run(env):
     sim = engine.Simulator(env, n=3000, seed=11)
+    sim.app_recorder = applications.ApplicationRecorder(seed=13)
     rec = snapshots.SnapshotRecorder(0.3, oracle_reps=8, seed=12)
     sim.run(snapshot_hook=rec)
     snap = pd.concat(rec.rows, ignore_index=True)
     snap, panel = snapshots.attach_labels(snap, sim)
     return sim, rec, snap, panel
+
+
+@pytest.fixture(scope="module")
+def apps(small_run):
+    sim = small_run[0]
+    return sim.app_recorder.finalize(sim)
 
 
 def test_environment_carries_the_real_reference_series(env):
@@ -83,3 +90,25 @@ def test_moratoria_concentrate_in_the_covid_period(small_run):
     _, _, snap, _ = small_run
     by_year = snap.groupby(snap.observation_period.str[:4]).on_moratorium_at_snapshot.mean()
     assert by_year["2020"] > 5 * by_year["2017"]
+
+
+def test_approved_applications_take_the_booked_loan_outcome(small_run, apps):
+    sim = small_run[0]
+    loans = pd.DataFrame(sim.loans)
+    loans["loan_id"] = [f"L{x:07d}" for x in loans.loan_id]
+    appr = apps[apps.decision == "approved"].merge(loans, on="loan_id")
+    start = appr.application_period.map(lambda s: pd.Period(s, "M").ordinal)
+    expected = (appr.end_reason == "default") & (appr.end_month > start) & (appr.end_month <= start + C.OUTCOME_MONTHS)
+    assert (expected.astype(int).to_numpy() == appr.default_90dpd_12m.to_numpy()).all()
+    assert (apps.loc[apps.decision == "approved", "outcome_source"] == "observed").all()
+
+
+def test_declined_applications_have_riskier_counterfactual_outcomes(apps):
+    dec = apps[apps.decision != "approved"]
+    assert (dec.outcome_source == "counterfactual").all() and dec.loan_id.isna().all()
+    assert dec.default_90dpd_12m.mean() > 2 * apps.loc[apps.decision == "approved", "default_90dpd_12m"].mean()
+
+
+def test_banks_tighten_approval_in_the_2022_crisis(apps):
+    rate = apps.groupby(apps.application_period.str[:4]).decision.apply(lambda d: (d == "approved").mean())
+    assert rate["2022"] < rate["2017"] - 0.15

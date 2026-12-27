@@ -5,30 +5,17 @@ the latent quality, willingness and cash buffer that no bank observes) under the
 It is the best achievable prediction given perfect knowledge of the borrower, so it is a ceiling for any
 model, and it is stored separately from the features.
 """
-import copy
-
 import numpy as np
 import pandas as pd
 
 from . import config as C
+from .engine import subset
 
 RATE_KIND = {0: "Fixed", 1: "Floating", 2: "Concessional"}
 
 
 def is_snapshot(per):
     return (per.month in C.SNAPSHOT_MONTHS) and (pd.Period(C.SNAPSHOT_START, "M") <= per <= pd.Period(C.SNAPSHOT_END, "M"))
-
-
-def subset(P, idx):
-    """Copy of the population restricted (and possibly repeated) to the rows in idx."""
-    Q = copy.copy(P)
-    for k, v in vars(P).items():
-        if isinstance(v, np.ndarray) and v.shape[:1] == (P.n,):
-            setattr(Q, k, v[idx].copy())
-        elif isinstance(v, dict) and v and all(isinstance(x, np.ndarray) for x in v.values()):
-            setattr(Q, k, {kk: vv[idx].copy() for kk, vv in v.items()})
-    Q.n = len(idx)
-    return Q
 
 
 class SnapshotRecorder:
