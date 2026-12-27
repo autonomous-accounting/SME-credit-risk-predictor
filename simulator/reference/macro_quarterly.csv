@@ -1,0 +1,48 @@
+period,gdp_growth_total,gdp_growth_agriculture,gdp_growth_industry,gdp_growth_services,unemployment_rate,flags
+2015-Q1,,,,,4.7,"GDP growth n/a: 2015-base series starts 2015Q1, no 2014 comparator"
+2015-Q2,,,,,4.5,"GDP growth n/a: 2015-base series starts 2015Q1, no 2014 comparator"
+2015-Q3,,,,,5.0,"GDP growth n/a: 2015-base series starts 2015Q1, no 2014 comparator"
+2015-Q4,,,,,4.3,"GDP growth n/a: 2015-base series starts 2015Q1, no 2014 comparator"
+2016-Q1,6.7,-4.8,8.5,4.8,4.2,
+2016-Q2,4.4,-6.6,2.0,3.7,4.6,"unemployment computed from report table (377,987 unemployed / 8,193,266 labour force = 4.6%)"
+2016-Q3,2.9,1.2,5.5,5.3,4.5,
+2016-Q4,6.2,-8.1,13.3,5.0,4.2,
+2017-Q1,7.3,-6.2,13.5,4.0,4.1,
+2017-Q2,4.3,-4.4,13.6,3.0,4.5,
+2017-Q3,6.0,-3.6,8.4,3.4,4.2,
+2017-Q4,8.0,6.3,16.4,4.2,4.0,
+2018-Q1,3.7,9.2,2.9,4.8,4.5,
+2018-Q2,5.2,5.2,7.6,4.5,4.6,
+2018-Q3,4.4,0.3,5.5,4.3,4.1,
+2018-Q4,-3.5,10.1,-18.1,3.6,4.6,"VERIFIED official DCS 2015-base revised series (ts_Q_constant.xls, Dec 2026); IMF QNEA (DCS-sourced) real GVA gives 2018Q4 -3.4%, 2019Q1 -0.1%, 2019Q2 -1.8%. Differs from first-published 2010-base growth (e.g. 2018Q4 about +1.8%). Driver: construction GVA ~-40% YoY in 2018Q4 (Rs 500bn->299bn) after rebasing; annual 2018 +2.3% and 2019 -0.2% match DCS 2015-base annual figures"
+2019-Q1,-0.1,5.2,-6.6,4.8,4.7,"VERIFIED official DCS 2015-base revised series (ts_Q_constant.xls, Dec 2026); IMF QNEA (DCS-sourced) real GVA gives 2018Q4 -3.4%, 2019Q1 -0.1%, 2019Q2 -1.8%. Differs from first-published 2010-base growth (e.g. 2018Q4 about +1.8%). Driver: construction GVA ~-40% YoY in 2018Q4 (Rs 500bn->299bn) after rebasing; annual 2018 +2.3% and 2019 -0.2% match DCS 2015-base annual figures; unemployment from Selected Indicators table in DCS LFS 2019Q4 report"
+2019-Q2,-1.8,2.9,-7.3,1.3,4.9,"VERIFIED official DCS 2015-base revised series (ts_Q_constant.xls, Dec 2026); IMF QNEA (DCS-sourced) real GVA gives 2018Q4 -3.4%, 2019Q1 -0.1%, 2019Q2 -1.8%. Differs from first-published 2010-base growth (e.g. 2018Q4 about +1.8%). Driver: construction GVA ~-40% YoY in 2018Q4 (Rs 500bn->299bn) after rebasing; annual 2018 +2.3% and 2019 -0.2% match DCS 2015-base annual figures; unemployment from Selected Indicators table in DCS LFS 2019Q4 report"
+2019-Q3,1.2,3.4,-1.1,3.0,5.1,"VERIFIED official DCS 2015-base revised series (ts_Q_constant.xls, Dec 2026); IMF QNEA (DCS-sourced) real GVA gives 2018Q4 -3.4%, 2019Q1 -0.1%, 2019Q2 -1.8%. Differs from first-published 2010-base growth (e.g. 2018Q4 about +1.8%). Driver: construction GVA ~-40% YoY in 2018Q4 (Rs 500bn->299bn) after rebasing; annual 2018 +2.3% and 2019 -0.2% match DCS 2015-base annual figures"
+2019-Q4,-0.3,-7.6,-1.0,2.5,4.5,"VERIFIED official DCS 2015-base revised series (ts_Q_constant.xls, Dec 2026); IMF QNEA (DCS-sourced) real GVA gives 2018Q4 -3.4%, 2019Q1 -0.1%, 2019Q2 -1.8%. Differs from first-published 2010-base growth (e.g. 2018Q4 about +1.8%). Driver: construction GVA ~-40% YoY in 2018Q4 (Rs 500bn->299bn) after rebasing; annual 2018 +2.3% and 2019 -0.2% match DCS 2015-base annual figures"
+2020-Q1,-0.9,-4.2,-4.5,2.9,5.7,
+2020-Q2,-17.1,-3.8,-19.0,-13.2,5.4,
+2020-Q3,-1.1,4.2,-0.7,0.5,5.8,
+2020-Q4,-0.5,-0.1,1.8,1.1,5.2,
+2021-Q1,5.2,4.4,6.6,4.4,5.7,
+2021-Q2,13.2,11.7,22.7,7.3,5.1,
+2021-Q3,-2.1,-3.1,-1.8,-1.6,5.2,unemployment read from data label of Figure 3 in DCS LFS 2022Q2 report (2021Q3 report PDF has no text layer)
+2021-Q4,2.7,-7.0,0.1,4.3,4.6,
+2022-Q1,-0.7,-3.9,-3.7,1.3,4.3,
+2022-Q2,-5.3,-7.3,-10.2,-2.0,4.6,
+2022-Q3,-11.1,-8.1,-21.3,-5.3,5.0,"unemployment from Figure 3 data labels, DCS LFS 2025Q3 report"
+2022-Q4,-12.4,2.7,-30.2,-4.6,4.8,"unemployment from Figure 3 data labels, DCS LFS 2025Q3 report"
+2023-Q1,-10.6,1.9,-24.3,-4.5,4.7,"unemployment from Figure 3 data labels, DCS LFS 2025Q3/2026Q2 reports"
+2023-Q2,-2.2,1.4,-12.4,1.6,5.2,unemployment from Figure 3 data labels
+2023-Q3,2.0,-0.7,-0.1,2.8,4.7,unemployment from Figure 3 data labels
+2023-Q4,4.3,-2.1,7.9,3.0,4.3,unemployment from Figure 3 data labels
+2024-Q1,5.0,1.6,11.3,2.4,4.5,unemployment from Figure 3 data labels (2024Q1 also in 2026Q1 report table)
+2024-Q2,4.0,1.7,9.6,1.9,4.7,unemployment from Figure 3 data labels
+2024-Q3,5.3,2.2,10.7,2.4,4.2,unemployment from Figure 3 data labels
+2024-Q4,5.5,-2.8,13.1,2.8,4.2,unemployment from Figure 3 data labels
+2025-Q1,4.7,-1.3,9.8,2.7,3.8,GDP 2025 revised estimate
+2025-Q2,5.0,2.5,5.7,4.0,3.8,GDP 2025 revised estimate
+2025-Q3,5.3,2.2,7.9,3.6,4.3,GDP 2025 revised estimate
+2025-Q4,4.8,2.1,7.3,3.1,3.8,GDP 2025 revised estimate
+2026-Q1,5.1,1.1,7.2,3.4,3.7,GDP 2026 provisional
+2026-Q2,4.2,-2.3,7.3,2.7,4.0,GDP 2026 provisional
+2026-Q3,2.6,-4.9,5.1,1.8,,GDP 2026 provisional; unemployment 2026Q3 not yet released
