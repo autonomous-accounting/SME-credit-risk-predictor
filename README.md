@@ -41,15 +41,24 @@ sme-credit-risk-predictor/
 │   ├── 04_ml_models.ipynb               # tuning, ablation, imbalance experiment, final evaluation, tiers
 │   ├── 05_interpretability.ipynb        # SHAP global / local, macro dependence, SHAP-vs-LR check
 │   ├── 06_target_robustness.ipynb       # full experiment repeated for the 30+ DPD target
+│   ├── 07_s2_data_prep.ipynb            # Study 2: real macro join, feature groups, time splits
+│   ├── 08_s2_eda.ipynb                  # Study 2: default cycle, sectors, relief, applications (s2_fig01-06)
+│   ├── 09_s2_models.ipynb               # Study 2: 10 model families, crisis stress test, macro ablation
+│   ├── 10_s2_backtest.ipynb             # Study 2: rolling yearly backtest 2019-2024
+│   ├── 11_s2_survival.ipynb             # Study 2: discrete-time hazard model, scenario PDs
+│   ├── 12_s2_interpretability.ipynb     # Study 2: SHAP vs truth, fairness, reject inference, stress
+│   ├── 13_s2_export.ipynb               # Study 2: model bundles for the banker app
 │   └── loan_default_prediction.ipynb    # legacy prototype on the U.S. SBA dataset (not part of results)
 ├── src/                  # reusable functions imported by the notebooks
 │   ├── data_prep.py      # merge, targets (90+ / 30+ DPD), engineered features, grouped split
 │   ├── preprocessing.py  # domain imputation, Track A / Track B ColumnTransformers
 │   ├── features.py       # feature sets, column selection, VIF pruning, category alignment
 │   ├── models.py         # model factory, SMOTE/SMOTENC, Optuna tuning with grouped CV
-│   └── evaluate.py       # KS, Gini, DeLong, bootstrap CIs, threshold selection, risk tiers
+│   ├── evaluate.py       # KS, Gini, DeLong, bootstrap CIs, threshold selection, risk tiers
+│   └── study2/           # Study 2: data + macro features, time splits, model zoo, tuning, survival, evaluation
+├── simulator/            # Study 2 data generator (real Sri Lankan inputs, simulated loan book)
 ├── tests/                # pytest unit tests for src/ (run: python -m pytest)
-├── models/               # joblib artifacts written by notebooks 03 and 04 (gitignored)
+├── models/               # joblib artifacts (gitignored); study2/bundles/ holds model cards and specs
 ├── reports/
 │   └── figures/          # charts for the dissertation (fig01-fig19)
 ├── Implementation_Plan.md
@@ -57,7 +66,32 @@ sme-credit-risk-predictor/
 └── README.md
 ```
 
-> `data/` and `models/*.joblib` are gitignored. Re-running notebooks 01 → 06 regenerates both from `data/raw/`.
+> `data/` and model binaries are gitignored. Re-running notebooks 01 → 06 regenerates Study 1 from `data/raw/`. For Study 2, run `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20` and then notebooks 07 → 13 (about 45 minutes, mostly tuning in 09).
+
+---
+
+## Study 2: Ten-Year Simulation With Real Sri Lankan Conditions
+
+Study 1's data is a static, 24-month synthetic snapshot whose labels come from a near-linear generator. Study 2 tests the same questions on a loan book that behaves like real credit data:
+- **Real drivers.** It is simulated month by month from 2013 to 2025, driven by real Sri Lankan inflation, AWPR, USD/LKR, fuel and electricity prices, tourist arrivals, GDP, unemployment, district rainfall, 69 dated shocks and the CBSL relief timeline (`simulator/README.md`).
+- **Size.** It holds 97,773 quarterly snapshots (2016–2024), 47,572 applications, approved and declined (declined ones carry counterfactual outcomes), and 2.3 million monthly payment records.
+- **Ceiling.** The true default probability of every snapshot is known (the oracle).
+
+The headline evaluation is a **crisis stress test**: models are frozen on 1 January 2022 (train 2016–19, calibrate 2020) and scored unchanged on 2022–24.
+
+| Finding | Evidence |
+|---|---|
+| Tree models beat logistic regression by a wide margin under stress | Champion XGBoost: crisis ROC-AUC 0.839, PR-AUC 0.544. Logistic regression: 0.773 / 0.421. The oracle: 0.953 / 0.802 (notebook 09) |
+| The WoE scorecard is the best interpretable model | 0.833 / 0.520 (notebook 09) |
+| Every model under-predicts a crisis | Mean PD is 27–64% of the observed 2022 default rate (notebook 09) |
+| Macro data adds no ranking power | No significant gain for trees or EBM in any form. It harms logistic regression, except as a z-score against the past 36 months (notebooks 09, 10) |
+| Macro data modestly improves the PD level | Rolling backtest calibration error falls from 0.36–0.38 to 0.29–0.30 for tree models (notebook 10) |
+| Tree SHAP explanations track the true drivers | Spearman ρ = 0.87 with a truth surrogate; logistic regression coefficients reach 0.49 (notebook 12) |
+| Location can be dropped at no cost | ΔPR-AUC −0.0002 [−0.002, +0.002] (notebook 12) |
+| Training on approved loans only understates risk | 14% predicted vs 38% actual for declined applicants; parcelling raises this to 18% (notebook 12) |
+| Fitted macro effects mix shock and policy | The two-stage model learns that a tourism collapse lowers PD, because 2020–21 came with moratoria (notebook 12) |
+
+Study 2's results describe how methods behave under realistic simulated conditions. They are not measurements of real Sri Lankan banks.
 
 ---
 
