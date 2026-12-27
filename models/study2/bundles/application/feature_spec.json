@@ -1,0 +1,314 @@
+{
+  "inputs": [
+    {
+      "name": "business_age_years",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 1.1,
+      "median": 9.5,
+      "p99": 30.4
+    },
+    {
+      "name": "number_of_employees",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 2.0,
+      "median": 6.0,
+      "p99": 24.0
+    },
+    {
+      "name": "annual_revenue_lkr_mn",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 1.3,
+      "median": 12.22,
+      "p99": 122.38199999999983
+    },
+    {
+      "name": "net_profit_margin_pct",
+      "type": "number",
+      "missing_allowed": true,
+      "p01": -15.7038,
+      "median": 15.18,
+      "p99": 33.31
+    },
+    {
+      "name": "current_ratio",
+      "type": "number",
+      "missing_allowed": true,
+      "p01": 0.61,
+      "median": 1.87,
+      "p99": 5.62
+    },
+    {
+      "name": "debt_service_coverage_ratio",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": -4.752,
+      "median": 5.0,
+      "p99": 25.0
+    },
+    {
+      "name": "debt_to_income_ratio",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": -0.001,
+      "median": 0.15,
+      "p99": 0.75
+    },
+    {
+      "name": "financials_age_months",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.0,
+      "median": 5.0,
+      "p99": 11.0
+    },
+    {
+      "name": "existing_loans_count",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.0,
+      "median": 1.0,
+      "p99": 4.0
+    },
+    {
+      "name": "crib_score",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 424.0,
+      "median": 635.0,
+      "p99": 809.0
+    },
+    {
+      "name": "previous_default_flag",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.0,
+      "median": 0.0,
+      "p99": 1.0
+    },
+    {
+      "name": "digital_payment_usage_score",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.0,
+      "median": 45.1,
+      "p99": 97.91999999999972
+    },
+    {
+      "name": "loan_type",
+      "type": "category",
+      "allowed": [
+        "Equipment Finance",
+        "Overdraft",
+        "Project Loan",
+        "Term Loan",
+        "Trade Finance",
+        "Working Capital"
+      ]
+    },
+    {
+      "name": "loan_amount_lkr_mn",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.293,
+      "median": 2.767,
+      "p99": 43.69599999999993
+    },
+    {
+      "name": "loan_term_months",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 6.0,
+      "median": 24.0,
+      "p99": 84.0
+    },
+    {
+      "name": "interest_rate_pct",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 4.0,
+      "median": 13.17,
+      "p99": 30.99
+    },
+    {
+      "name": "rate_type",
+      "type": "category",
+      "allowed": [
+        "Concessional",
+        "Fixed",
+        "Floating"
+      ]
+    },
+    {
+      "name": "collateral_type",
+      "type": "category",
+      "allowed": [
+        "Inventory",
+        "Machinery",
+        "Personal Guarantee",
+        "Property",
+        "Receivables",
+        "Unsecured",
+        "Vehicle"
+      ]
+    },
+    {
+      "name": "collateral_value_lkr_mn",
+      "type": "number",
+      "missing_allowed": true,
+      "p01": 0.441,
+      "median": 4.506,
+      "p99": 77.13601000000023
+    },
+    {
+      "name": "loan_to_value_ratio",
+      "type": "number",
+      "missing_allowed": true,
+      "p01": 0.404,
+      "median": 0.626,
+      "p99": 0.846
+    },
+    {
+      "name": "installment_to_revenue",
+      "type": "number",
+      "missing_allowed": false,
+      "p01": 0.006754592618346959,
+      "median": 0.08139134466769705,
+      "p99": 0.3643570231653259
+    },
+    {
+      "name": "province",
+      "type": "category",
+      "allowed": [
+        "Central",
+        "Eastern",
+        "North Central",
+        "North Western",
+        "Northern",
+        "Sabaragamuwa",
+        "Southern",
+        "Uva",
+        "Western"
+      ]
+    },
+    {
+      "name": "district",
+      "type": "category",
+      "allowed": [
+        "Ampara",
+        "Anuradhapura",
+        "Badulla",
+        "Batticaloa",
+        "Colombo",
+        "Galle",
+        "Gampaha",
+        "Hambantota",
+        "Jaffna",
+        "Kalutara",
+        "Kandy",
+        "Kegalle",
+        "Kilinochchi",
+        "Kurunegala",
+        "Mannar",
+        "Matale",
+        "Matara",
+        "Monaragala",
+        "Mullaitivu",
+        "Nuwara Eliya",
+        "Polonnaruwa",
+        "Puttalam",
+        "Ratnapura",
+        "Trincomalee",
+        "Vavuniya"
+      ]
+    },
+    {
+      "name": "sme_sector",
+      "type": "category",
+      "allowed": [
+        "Apparel and Textiles",
+        "Coconut-Based Products",
+        "Construction and Infrastructure",
+        "Food and Beverage Processing",
+        "Furniture, Metal and Plastic Products",
+        "Gems and Jewellery",
+        "Information and Communication",
+        "Repair of Motor Vehicles and Motorcycles",
+        "Rubber and Rubber Products",
+        "Ship and Boat Building",
+        "Tea (Ceylon Tea)",
+        "Tourism and Hospitality",
+        "Transportation and Storage",
+        "Wholesale and Retail Trade"
+      ]
+    },
+    {
+      "name": "sector_category",
+      "type": "category",
+      "allowed": [
+        "Agriculture/export",
+        "Agriculture/manufacturing/export",
+        "Capital-intensive manufacturing",
+        "Construction/project-based",
+        "Export-oriented manufacturing",
+        "Knowledge/service",
+        "Logistics/service",
+        "Luxury/export/trade",
+        "Manufacturing/domestic demand",
+        "Service/domestic demand",
+        "Service/tourism",
+        "Trade/domestic demand"
+      ]
+    }
+  ],
+  "macro_inputs": [
+    "ccpi_yoy_pct",
+    "awpr_chg_12m",
+    "unemployment_chg_12m",
+    "power_cut_hours",
+    "gdp_growth_total",
+    "gdp_growth_agriculture",
+    "gdp_growth_industry",
+    "gdp_growth_services",
+    "private_credit_growth_pct",
+    "fx_chg_12m",
+    "diesel_chg_12m",
+    "electricity_chg_12m",
+    "tourism_chg_12m",
+    "exports_chg_12m",
+    "remittances_chg_12m",
+    "ccpi_yoy_pct_lag3",
+    "awpr_chg_12m_lag3",
+    "fx_chg_12m_lag3",
+    "tourism_chg_12m_lag3",
+    "tourism_drawdown",
+    "exports_drawdown",
+    "remittances_drawdown",
+    "rainfall_z",
+    "rainfall_z_6m"
+  ],
+  "live_national_series": [
+    "ccpi_yoy_pct",
+    "awpr_pct",
+    "usd_lkr",
+    "diesel_rs_l",
+    "electricity_tariff_index",
+    "power_cut_hours",
+    "tourist_arrivals",
+    "gdp_growth_total",
+    "gdp_growth_agriculture",
+    "gdp_growth_industry",
+    "gdp_growth_services",
+    "unemployment_rate",
+    "private_credit_growth_pct",
+    "exports_usd_mn",
+    "remittances_usd_mn"
+  ],
+  "live_district_series": [
+    "rainfall_mm (monthly), converted to a z-score against the 1991-2020 district normal"
+  ],
+  "macro_transforms": "src/study2/data.py: national_macro_features() and district_macro_features(); macro joined at the scoring month",
+  "history_months_needed": 48
+}

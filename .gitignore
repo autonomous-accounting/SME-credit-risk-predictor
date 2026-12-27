@@ -30,3 +30,7 @@ docs/
 # CatBoost training logs
 catboost_info/
 
+
+# Study 2 model binaries (rebuild with notebooks 09-13); specs, metrics and model cards are committed
+models/**/*.joblib
+models/**/macro_history.csv
