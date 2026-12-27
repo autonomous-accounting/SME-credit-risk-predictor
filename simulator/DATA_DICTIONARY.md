@@ -2,7 +2,7 @@
 
 Money is in LKR million (nominal) unless a name says otherwise. Periods are `YYYY-MM`.
 
-## `sme_loan_snapshots.parquet` / `.csv`: one row per sampled loan per quarter (98,189 rows)
+## `sme_loan_snapshots.parquet` / `.csv`: one row per sampled loan per quarter (97,773 rows)
 
 Each quarter-end from 2016-03 to 2024-12, about 18% of seasoned, performing loans (3 or more months on book, under 90 days past due) are sampled. A loan can appear in several quarters, so **split by `customer_id`**.
 
@@ -53,7 +53,21 @@ Join on `observation_period = period`, `district`, `sme_sector`.
 
 `macro_national_monthly.csv` holds the real national series once per month.
 
-## `loans.parquet`: one row per loan (67,258)
+## `loan_applications.parquet` / `.csv`: one row per application at the decision date, 2016-01 to 2024-12 (47,572 rows)
+
+For the **new-applicant model**. Each row holds only information available at application. Split by `customer_id`.
+
+| Column | Meaning |
+|---|---|
+| `application_id`, `application_period`, `customer_id` | Keys and decision month |
+| `province` … `digital_payment_usage_score`, `existing_loans_count`, `crib_score`, `previous_default_flag` | Firm profile, latest reported accounts (or the application pack for first-time applicants) and bureau score, as in the snapshots |
+| `loan_type`, `loan_amount_lkr_mn`, `loan_term_months`, `interest_rate_pct`, `rate_type`, `proposed_installment_lkr`, `collateral_type`, `collateral_value_lkr_mn`, `loan_to_value_ratio` | Proposed terms (the sized amount, or the requested amount if declined for capacity) |
+| `decision` | `approved`, `declined_score` (bank score below cut-off) or `declined_capacity` (affordable amount below the minimum loan) |
+| `loan_id` | The booked loan, for approved applications |
+| **`default_90dpd_12m`** | 90+ DPD within 12 months of the decision. Observed for approved loans; **counterfactual** (simulated as if approved) for declined ones |
+| `outcome_source` | `observed` or `counterfactual`. A real bank would only have the observed rows |
+
+## `loans.parquet`: one row per loan (67,278)
 
 Origination terms (`start_month`, `loan_type`, `collateral_type`, `amount`, `term`, `rate_at_origination`, `rate_type`, `collateral_value`), location and sector, and how the loan ended (`end_month`, `end_reason`: default, repaid, prepaid or active_at_end).
 

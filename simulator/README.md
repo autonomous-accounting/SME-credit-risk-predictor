@@ -38,7 +38,7 @@ Every month, for 36,000 businesses from Jan 2013 to Dec 2025:
    - Moratoria follow the real relief timeline: 2019 tourism; 2020–21 COVID phases; 2022–23 crisis concessions. Interest capitalised during a moratorium raises the instalment afterwards.
    - Disaster-hit borrowers get three-month reliefs.
    - In 2020–21, 15% of new loans were concessional 4% loans (Saubagya).
-6. **Origination**:
+6. **Origination** (every application is recorded, approved or declined; see `applications.py`):
    - Businesses apply at a rate that follows real private-credit growth and lending rates.
    - The bank approves on a noisy score (reported DSCR, a CRIB-style bureau score, digital usage, its view of the sector) and tightens in 2022–23.
    - It sizes the loan so that the **reported** DSCR is 1.25–1.8. Businesses that overstate their accounts therefore carry more risk than the bank sees.
@@ -50,6 +50,8 @@ The non-linearities are not written as a formula; they come out of this process:
 - cliffs when moratoria end;
 - re-defaults after restructuring;
 - selection effects from underwriting.
+
+Declined applications get a counterfactual outcome: a copy of the business receives the proposed loan and its next 12 months are simulated. This supports a reject-inference study, which real banks cannot do because they never see what declined applicants would have done.
 
 ## Real inputs (`reference/`)
 
@@ -78,24 +80,26 @@ Four global settings (cash buffer, owner drawings, overall shock scale and frequ
 
 ## Validation (`python -m simulator.validate`, default seed)
 
-98,189 snapshots, 29,448 customers, 6.2% defaulted (90+ DPD) within 12 months and 9.8% went 30+ DPD.
+97,773 snapshots, 29,354 customers, 6.6% defaulted (90+ DPD) within 12 months and 10.1% went 30+ DPD.
 
 | Customer-grouped split (25% test customers) | ROC-AUC | PR-AUC |
 |---|---|---|
-| Oracle ceiling (true simulated PD) | 0.954 | 0.787 |
-| Logistic regression, application data only | 0.762 | 0.200 |
-| LightGBM, application data only | 0.773 | 0.205 |
-| Logistic regression, all bank data | 0.840 | 0.411 |
-| LightGBM, all bank data | 0.861 | 0.476 |
-| Logistic regression, bank + real macro | 0.854 | 0.429 |
-| LightGBM, bank + real macro | 0.867 | 0.491 |
+| Oracle ceiling (true simulated PD) | 0.954 | 0.788 |
+| Logistic regression, application data only | 0.763 | 0.210 |
+| LightGBM, application data only | 0.772 | 0.210 |
+| Logistic regression, all bank data | 0.847 | 0.454 |
+| LightGBM, all bank data | 0.860 | 0.501 |
+| Logistic regression, bank + real macro | 0.859 | 0.467 |
+| LightGBM, bank + real macro | 0.873 | 0.509 |
 
 | Out-of-time (train 2016–2021, test 2022–2024) | ROC-AUC | PR-AUC |
 |---|---|---|
-| Logistic regression, all bank data | 0.828 | 0.468 |
-| LightGBM, all bank data | 0.840 | 0.523 |
-| Logistic regression, bank + real macro | 0.688 | 0.326 |
-| LightGBM, bank + real macro | 0.846 | 0.519 |
+| Logistic regression, all bank data | 0.838 | 0.514 |
+| LightGBM, all bank data | 0.851 | 0.540 |
+| Logistic regression, bank + real macro | 0.744 | 0.369 |
+| LightGBM, bank + real macro | 0.851 | 0.546 |
+
+**Applications** (47,572; 75.6% approved): approval is about 85% in 2016–2019 and falls to 48% in 2022 and 38% in 2023. Declined applicants would have defaulted about 30% of the time if funded (approved: 5.6%). An application model trained only on approved loans underestimates declined applicants' risk (mean predicted PD 0.20 against 0.30 actual). Training on all applicants largely removes that bias (0.27).
 
 What this shows:
 - **Realistic discrimination.** These figures sit in the range published for SME scorecards. No single ratio dominates: each scores 0.58–0.66 on its own.
