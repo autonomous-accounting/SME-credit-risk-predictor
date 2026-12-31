@@ -3,83 +3,83 @@
     "params": {
       "C": 0.004207053950287938
     },
-    "cv_pr_auc": 0.3881204671490597,
-    "default_cv_pr_auc": 0.3817993535050314,
+    "cv_pr_auc": 0.3884553789608189,
+    "default_cv_pr_auc": 0.3824684624127352,
     "trials": 20,
-    "minutes": 1.2
+    "minutes": 1.8
   },
   "Random Forest": {
     "params": {
-      "n_estimators": 400,
-      "max_depth": 12,
-      "min_samples_leaf": 4,
-      "max_features": 0.3
+      "n_estimators": 200,
+      "max_depth": 13,
+      "min_samples_leaf": 13,
+      "max_features": 0.5
     },
-    "cv_pr_auc": 0.44521890901344746,
-    "default_cv_pr_auc": 0.41934579609329087,
+    "cv_pr_auc": 0.4449534877008999,
+    "default_cv_pr_auc": 0.4139843817924662,
     "trials": 15,
-    "minutes": 9.7
+    "minutes": 12.1
   },
   "XGBoost": {
     "params": {
-      "n_estimators": 600,
-      "learning_rate": 0.014790637507216558,
+      "n_estimators": 250,
+      "learning_rate": 0.027942063028082494,
       "max_depth": 4,
-      "min_child_weight": 2.2909445108038216,
-      "subsample": 0.9506404929898924,
-      "colsample_bytree": 0.8416509273540197,
-      "reg_lambda": 2.406547660165509
+      "min_child_weight": 3.9585710244334353,
+      "subsample": 0.9259364761023982,
+      "colsample_bytree": 0.6897302810906769,
+      "reg_lambda": 1.9780710354633264
     },
-    "cv_pr_auc": 0.4471539908054069,
-    "default_cv_pr_auc": 0.44149436328580133,
+    "cv_pr_auc": 0.44607472161732376,
+    "default_cv_pr_auc": 0.44204700128006685,
     "trials": 25,
-    "minutes": 2.4
+    "minutes": 2.7
   },
   "LightGBM": {
     "params": {
-      "n_estimators": 200,
-      "learning_rate": 0.01226514781625855,
-      "max_depth": 7,
-      "num_leaves": 63,
-      "min_child_samples": 29,
-      "subsample": 0.8423927160214815,
+      "n_estimators": 500,
+      "learning_rate": 0.013513655450005303,
+      "max_depth": 5,
+      "num_leaves": 29,
+      "min_child_samples": 55,
+      "subsample": 0.9341937723952543,
       "subsample_freq": 1,
-      "colsample_bytree": 0.7971335207173099,
-      "reg_lambda": 3.964990051580531
+      "colsample_bytree": 0.9978715351542808,
+      "reg_lambda": 8.339562018641272
     },
-    "cv_pr_auc": 0.44638476189131837,
-    "default_cv_pr_auc": 0.43438319982820395,
+    "cv_pr_auc": 0.44404652284508045,
+    "default_cv_pr_auc": 0.43407608236114026,
     "trials": 25,
-    "minutes": 1.7
+    "minutes": 3.1
   },
   "CatBoost": {
     "params": {
       "iterations": 300,
-      "learning_rate": 0.06695552617031866,
+      "learning_rate": 0.05,
       "depth": 5,
-      "l2_leaf_reg": 2.3927528765580632
+      "l2_leaf_reg": 3.0
     },
-    "cv_pr_auc": 0.4501631700477473,
-    "default_cv_pr_auc": 0.4493831877157619,
+    "cv_pr_auc": 0.4500367957717882,
+    "default_cv_pr_auc": 0.4500367957717882,
     "trials": 12,
-    "minutes": 6.8
+    "minutes": 9.4
   },
   "Monotone LightGBM": {
     "params": {
-      "n_estimators": 800,
-      "learning_rate": 0.010126358861376734,
-      "max_depth": 6,
-      "num_leaves": 7,
-      "min_child_samples": 67,
-      "subsample": 0.8111115572120128,
+      "n_estimators": 200,
+      "learning_rate": 0.01624707762012207,
+      "max_depth": 5,
+      "num_leaves": 43,
+      "min_child_samples": 100,
+      "subsample": 0.8964689322767567,
       "subsample_freq": 1,
-      "colsample_bytree": 0.7162809789457126,
-      "reg_lambda": 3.89255493735615
+      "colsample_bytree": 0.7651443071809879,
+      "reg_lambda": 1.5639709930606394
     },
-    "cv_pr_auc": 0.4256863631720013,
-    "default_cv_pr_auc": 0.4164114053948982,
+    "cv_pr_auc": 0.42642381326060447,
+    "default_cv_pr_auc": 0.41774884258720285,
     "trials": 20,
-    "minutes": 1.9
+    "minutes": 2.5
   },
   "EBM": {
     "params": {
@@ -89,18 +89,18 @@
       "min_samples_leaf": 45,
       "outer_bags": 8
     },
-    "cv_pr_auc": 0.430341144561261,
-    "default_cv_pr_auc": 0.4275084402579085,
+    "cv_pr_auc": 0.4289950202965512,
+    "default_cv_pr_auc": 0.4244445259501015,
     "trials": 6,
-    "minutes": 2.5
+    "minutes": 3.5
   },
   "Scorecard": {
     "params": {
       "C": 0.03148911647956861
     },
-    "cv_pr_auc": 0.3935914987632782,
-    "default_cv_pr_auc": 0.38673189862042107,
+    "cv_pr_auc": 0.3928989669093676,
+    "default_cv_pr_auc": 0.38614927937650984,
     "trials": 6,
-    "minutes": 2.6
+    "minutes": 4.4
   }
 }

@@ -1,13 +1,13 @@
 {
-  "version": "s2-2026.01",
-  "created": "2026-12-27",
+  "version": "s2-2026.03",
+  "created": "2026-12-31",
   "behavioural": {
     "family": "XGBoost",
-    "sha256_16": "db673d0465e1e9b9"
+    "sha256_16": "19ef5e1910dbccfb"
   },
   "application": {
     "family": "LightGBM",
-    "sha256_16": "da70a117d2c4e847"
+    "sha256_16": "97bca143badf25b8"
   },
   "data": "Study 2 simulated loan book; real macro inputs"
 }
