@@ -138,6 +138,7 @@ class Simulator:
     def __init__(self, env, n=C.N_BUSINESSES, seed=C.SEED, cal=None, record_panel=True):
         self.env, self.cal = env, dict(C.CALIBRATION, **(cal or {}))
         self.rng = np.random.default_rng(seed)
+        self.delay_rng = np.random.default_rng([seed, 1])  # own stream: short delays never change the loan book
         self.pop = Population(n, env, self.rng, self.cal)
         self.idx = env["idx"]
         self.loans, self.panel, self.snap_states = [], [], {}
@@ -265,6 +266,8 @@ class Simulator:
         P.inst[balloon] = P.outstanding[balloon] + P.outstanding[balloon] * P.rate[balloon] / 1200
 
         dpd = np.where(P.k > 0, 30 * P.k - rng.integers(0, 30, n), 0)
+        if record:
+            dpd = np.where(L & ~full_mor & (P.k == 0), self._short_delay(P, cal), dpd)
         ratio = np.minimum(pay / np.maximum(sched, 1e-9), 1.0)
         score = np.where(full_mor, np.nan, np.clip(100 * ratio - 15 * P.k + 4 * rng.standard_normal(n), 0, 100))
         default = L & (P.k >= 3)
@@ -304,6 +307,18 @@ class Simulator:
         if origination:
             self._originate(P, t, rng)
         return default
+
+    def _short_delay(self, P, cal):
+        """Days late for borrowers who paid the month's instalment in full, but after the due date.
+
+        Bank transfers, collection rounds and waiting for customers to pay make this common, and it is mostly
+        harmless. It is somewhat likelier for borrowers with a thin cash buffer or low willingness to pay. Nothing is
+        overdue at month end, so balances, defaults and outcomes do not depend on it.
+        """
+        rng, n = self.delay_rng, P.n
+        p = sigmoid(cal["short_delay_base"] - 0.4 * P.w * cal["willingness_scale"] + 0.8 * (P.buffer < P.inst))
+        late = rng.random(n) < p
+        return np.where(late, np.minimum(rng.geometric(1 / cal["short_delay_days"], n), 29), 0)
 
     def _instalment(self, P, m):
         io = np.isin(P.ltype[m], [2, 4]) | (P.grace_left[m] > 0)

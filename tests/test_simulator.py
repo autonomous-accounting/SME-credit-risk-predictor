@@ -53,6 +53,20 @@ def test_simulation_is_reproducible(env):
     assert [x["end_reason"] for x in a.loans] == [x["end_reason"] for x in b.loans]
 
 
+def test_short_delays_change_only_the_days_past_due_columns(env):
+    def run(base):
+        sim = engine.Simulator(env, n=1500, seed=5, cal={"short_delay_base": base})
+        rec = snapshots.SnapshotRecorder(0.3, oracle_reps=1, seed=6)
+        sim.run(snapshot_hook=rec)
+        return snapshots.attach_labels(pd.concat(rec.rows, ignore_index=True), sim)[0]
+    without, with_ = run(-50.0), run(C.CALIBRATION["short_delay_base"])
+    changed = {c for c in without if not without[c].equals(with_[c])}
+    assert changed == {"avg_days_past_due_12m", "max_days_past_due_12m", "days_past_due_at_snapshot"}
+    # paid in full but late: under 30 days, and no instalment counted as missed
+    late = with_[(with_.max_days_past_due_12m > 0) & (without.max_days_past_due_12m == 0)]
+    assert len(late) and (late.max_days_past_due_12m < 30).all() and (late.missed_payments_12m == 0).all()
+
+
 def test_snapshot_rows_are_performing_and_seasoned(small_run):
     _, _, snap, _ = small_run
     assert (snap.days_past_due_at_snapshot < 90).all()

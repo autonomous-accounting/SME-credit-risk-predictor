@@ -48,6 +48,7 @@ sme-credit-risk-predictor/
 │   ├── 11_s2_survival.ipynb             # Study 2: discrete-time hazard model, scenario PDs
 │   ├── 12_s2_interpretability.ipynb     # Study 2: SHAP vs truth, fairness, reject inference, stress
 │   ├── 13_s2_export.ipynb               # Study 2: model bundles for the banker app
+│   ├── 14_s2_payment_delays.ipynb       # Study 2: short payment delays, monotone model s2-2026.02
 │   └── loan_default_prediction.ipynb    # legacy prototype on the U.S. SBA dataset (not part of results)
 ├── src/                  # reusable functions imported by the notebooks
 │   ├── data_prep.py      # merge, targets (90+ / 30+ DPD), engineered features, grouped split
@@ -67,6 +68,8 @@ sme-credit-risk-predictor/
 ```
 
 > `data/` and model binaries are gitignored. Re-running notebooks 01 → 06 regenerates Study 1 from `data/raw/`. For Study 2, run `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20` and then notebooks 07 → 13 (about 45 minutes, mostly tuning in 09).
+>
+> Notebook 14 needs a second dataset: `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20 --out data/raw/study2_delays`. The simulator now records short payment delays, so rerunning the first command also fills in the days-past-due columns with them; the exact data behind notebooks 07-13 comes from tag `results-v2`.
 
 ---
 

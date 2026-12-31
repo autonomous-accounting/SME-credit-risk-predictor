@@ -115,5 +115,6 @@ The oracle uses hidden information (owner quality, willingness to pay, the cash 
 - Sector exposures, event severities and behavioural parameters are informed judgements, not estimates from data.
 - One loan per business at a time. Other lenders appear only as an existing-loans count, other debt service and the bureau score.
 - Rainfall is taken at each district's centroid. Disasters damage businesses at random within affected districts.
+- How often borrowers pay in full but a few days late (about 10% of months, 6 days on average) is a judgement, not a measured figure. It affects only the days-past-due columns, never balances or defaults.
 - Recovery after default (collateral sales, write-offs) is not simulated.
 - The synthetic sector and district indices in `environment_monthly.csv` (`sector_district_revenue_shock`, `shock_*`) are the generator's internal drivers. Use them for analysis only, not as model features: a bank would never see them. The realistic macro features are the real series in the same file.

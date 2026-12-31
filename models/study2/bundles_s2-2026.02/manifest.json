@@ -1,0 +1,14 @@
+{
+  "version": "s2-2026.02",
+  "created": "2026-12-31",
+  "behavioural": {
+    "family": "Monotone XGBoost",
+    "sha256_16": "fbc4a46300842791"
+  },
+  "application": {
+    "family": "LightGBM",
+    "sha256_16": "da70a117d2c4e847",
+    "carried_over_from": "s2-2026.01"
+  },
+  "data": "Study 2 simulated loan book with short payment delays; real macro inputs"
+}

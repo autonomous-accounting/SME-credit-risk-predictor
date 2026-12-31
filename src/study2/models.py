@@ -5,6 +5,7 @@ New families:
   Scorecard        WoE-binned logistic regression with points scaling (optbinning), the bank standard
   EBM              Explainable Boosting Machine: additive shape functions plus a few pairwise interactions
   Monotone LGBM    LightGBM constrained to sensible directions on risk drivers
+  Monotone XGB     XGBoost with the same constraints
   Two-stage        borrower score (LightGBM without macro, cross-fitted) + logistic macro overlay
   Stacking         logistic meta-model on cross-fitted logits of several base models
 """
@@ -26,7 +27,7 @@ from . import data as D
 
 SEED = 42
 STUDY1 = ["Logistic Regression", "Random Forest", "XGBoost", "LightGBM", "CatBoost"]
-NEW = ["Scorecard", "EBM", "Monotone LightGBM", "Two-stage", "Stacking"]
+NEW = ["Scorecard", "EBM", "Monotone LightGBM", "Monotone XGBoost", "Two-stage", "Stacking"]
 NATIVE = {"LightGBM", "CatBoost", "EBM", "Monotone LightGBM"}   # take pandas categories and NaN directly
 
 # Direction of risk for monotone constraints: +1 risk rises with the feature, -1 risk falls.
@@ -35,6 +36,10 @@ INCREASING = ["missed_payments_12m", "max_days_past_due_12m", "avg_days_past_due
               "existing_loans_count", "installment_to_revenue", "repayment_score_volatility_12m"]
 DECREASING = ["crib_score", "debt_service_coverage_ratio", "current_ratio", "repayment_score_12m",
               "repayment_score_last_3m", "account_turnover_score", "net_profit_margin_pct", *D.REPAYMENT_MONTHS]
+
+
+def direction(col):
+    return 1 if col in INCREASING else -1 if col in DECREASING else 0
 
 
 def encoded_preprocessor(cols):
@@ -70,6 +75,11 @@ class Study2Model(BaseEstimator, ClassifierMixin):
         if f in ("Logistic Regression", "Random Forest", "XGBoost"):
             self.model_ = Pipeline([("prep", encoded_preprocessor(self.cols)), ("clf", s1.build_model(f, p))])
             self.model_.fit(X[self.cols], y)
+        elif f == "Monotone XGBoost":  # scaling keeps each column's direction; dummies and missing flags stay free
+            prep = encoded_preprocessor(self.cols).fit(X[self.cols])
+            mono = tuple(direction(c) for c in prep.get_feature_names_out())
+            clf = s1.build_model("XGBoost", {**p, "monotone_constraints": mono})
+            self.model_ = Pipeline([("prep", prep), ("clf", clf.fit(prep.transform(X[self.cols]), y))])
         elif f == "LightGBM":
             Xn = native_frame(X, self.cols)
             self.categories_ = {c: Xn[c].cat.categories for c in Xn if str(Xn[c].dtype) == "category"}
@@ -81,7 +91,7 @@ class Study2Model(BaseEstimator, ClassifierMixin):
         elif f == "Monotone LightGBM":
             Xn = native_frame(X, self.cols)
             self.categories_ = {c: Xn[c].cat.categories for c in Xn if str(Xn[c].dtype) == "category"}
-            mono = [1 if c in INCREASING else -1 if c in DECREASING else 0 for c in self.cols]
+            mono = [direction(c) for c in self.cols]
             self.model_ = s1.build_model("LightGBM", {**p, "monotone_constraints": mono, "monotone_constraints_method": "advanced"})
             self.model_.fit(Xn, y)
         elif f == "EBM":
@@ -197,7 +207,7 @@ def contributions(model, X):
     contribution_names(model). The bias term is dropped.
     """
     f = model.family
-    if f == "XGBoost":
+    if f in ("XGBoost", "Monotone XGBoost"):
         import xgboost as xgb
         Z = model.model_.named_steps["prep"].transform(X[model.cols])
         booster = model.model_.named_steps["clf"].get_booster()
@@ -208,6 +218,6 @@ def contributions(model, X):
 
 
 def contribution_names(model):
-    if model.family == "XGBoost":
+    if model.family in ("XGBoost", "Monotone XGBoost"):
         return list(model.model_.named_steps["prep"].get_feature_names_out())
     return list(model.cols)

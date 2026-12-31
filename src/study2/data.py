@@ -12,6 +12,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "raw" / "study2"
+# The same loan book with short payment delays recorded (notebook 14). Only the days-past-due columns differ.
+DATA_DELAYS = ROOT / "data" / "raw" / "study2_delays"
 PROCESSED = ROOT / "data" / "processed" / "study2"
 
 TARGET = "default_90dpd_12m"
@@ -130,8 +132,8 @@ def add_macro(df, period_col, nat=None, dist=None):
     return out
 
 
-def load_snapshots():
-    s = pd.read_parquet(DATA / "sme_loan_snapshots.parquet")
+def load_snapshots(data=DATA):
+    s = pd.read_parquet(Path(data) / "sme_loan_snapshots.parquet")
     s = add_macro(add_engineered(s), "observation_period")
     s["year"] = s.observation_period.str[:4].astype(int)
     s["period_ordinal"] = pd.PeriodIndex(s.observation_period, freq="M").asi8

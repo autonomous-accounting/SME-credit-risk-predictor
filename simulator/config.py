@@ -148,6 +148,9 @@ CALIBRATION = {
     "idio_vol": 0.15,              # monthly volatility of the business-specific revenue shock
     "jump_rate": 0.010,            # monthly probability of a sudden business event (about 11% a year)
     "expense_rate": 0.04,          # monthly probability of an unexpected cash expense
+    # Paid in full but after the due date. Judgement, not calibrated: no public Sri Lankan figure was found.
+    "short_delay_base": -2.2,      # log-odds for an average borrower (about 10% of months)
+    "short_delay_days": 6.0,       # mean days late, capped at 29
 }
 # Chosen by simulator/calibrate.py (grid search, 2 seeds x 10,000 businesses, log-squared error against
 # calibrate.TARGET). Check run (14,000 businesses): 2016-2025 annual default incidence 2.4, 3.1, 3.9, 4.6,
