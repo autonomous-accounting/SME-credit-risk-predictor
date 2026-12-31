@@ -1,0 +1,21 @@
+{
+  "check": "train 2016-2022 (parcelling), calibrate approved 2023, test all 2024 applicants",
+  "ROC-AUC": 0.8104836403472111,
+  "PR-AUC": 0.4940519427344913,
+  "Brier": 0.1349639588882214,
+  "Gini": 0.6209672806944222,
+  "KS": 0.4735247275590967,
+  "ECE": 0.11050069536694124,
+  "mean PD": 0.06136168550852313,
+  "default rate": 0.17186238087546438,
+  "test applicants": 6191,
+  "reject inference (notebook 12, test 2022-24)": {
+    "ROC-AUC (all applicants)": 0.7834170896633554,
+    "PR-AUC (all applicants)": 0.505703428884226,
+    "ROC-AUC (declined only)": 0.7094162326063136,
+    "mean PD declined": 0.20537325621491118,
+    "actual rate declined": 0.3760938046902345,
+    "mean PD approved": 0.0667569272132465,
+    "actual rate approved": 0.09741784037558686
+  }
+}
