@@ -12,7 +12,7 @@
 
 **Known limitations.**
 - How often borrowers pay in full but late (about 10% of months, 6 days on average) is an assumption, not a measured figure.
-- PDs are too low for borrowers who have just missed their first instalment: 15% on average against 32% observed in the 2024 test (notebook 14).
+- In the 2024 check every delinquency group was underestimated (actual 1.1 to 2.9 times the PD), part of the level lag below. In the calibration year the groups were calibrated to within about 10%, except borrowers who had just missed a first instalment (actual about 1.3 times the PD). That group cannot be raised on its own without breaking the worse-record guarantee (notebook 15).
 - PD *levels* lag regime changes in both directions: calibrated on 2020, mean PD was about half the observed 2022 rate. In the 2024 check, recovered macro values (arrivals back to peak, rupee appreciating) pulled PDs down while defaults stayed elevated from crisis scarring. Recalibrate at least yearly, monitor mean PD against observed default rates monthly, and apply management overlays.
 - Macro inputs shift every borrower's PD together (the tourism drawdown is a top contributor even outside tourism): they act as a time-level adjustment, not a borrower-specific signal.
 - Macro inputs add no measurable ranking power; their role is a modest improvement in PD level. Live macro values outside the 2016-2025 range are clipped by the trees (no extrapolation).
