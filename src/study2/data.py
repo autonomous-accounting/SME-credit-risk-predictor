@@ -11,9 +11,10 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data" / "raw" / "study2"
-# The same loan book with short payment delays recorded (notebook 14). Only the days-past-due columns differ.
-DATA_DELAYS = ROOT / "data" / "raw" / "study2_delays"
+DATA = ROOT / "data" / "raw" / "study2"   # loan book with short payment delays recorded (notebooks 07-15)
+# The original loan book of tag results-v2, without short delays. Only the days-past-due columns differ (notebook 14).
+DATA_ORIGINAL = ROOT / "data" / "raw" / "study2_original"
+DATA_DELAYS = DATA
 PROCESSED = ROOT / "data" / "processed" / "study2"
 
 TARGET = "default_90dpd_12m"

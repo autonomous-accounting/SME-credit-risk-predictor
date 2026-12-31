@@ -48,7 +48,7 @@ sme-credit-risk-predictor/
 │   ├── 11_s2_survival.ipynb             # Study 2: discrete-time hazard model, scenario PDs
 │   ├── 12_s2_interpretability.ipynb     # Study 2: SHAP vs truth, fairness, reject inference, stress
 │   ├── 13_s2_export.ipynb               # Study 2: model bundles for the banker app
-│   ├── 14_s2_payment_delays.ipynb       # Study 2: short payment delays, monotone model s2-2026.02
+│   ├── 14_s2_payment_delays.ipynb       # Study 2: short payment delays, monotone model (s2-2026.04)
 │   ├── 15_s2_delinquency_calibration.ipynb # Study 2: calibration by delinquency group (negative result)
 │   └── loan_default_prediction.ipynb    # legacy prototype on the U.S. SBA dataset (not part of results)
 ├── src/                  # reusable functions imported by the notebooks
@@ -68,9 +68,9 @@ sme-credit-risk-predictor/
 └── README.md
 ```
 
-> `data/` and model binaries are gitignored. Re-running notebooks 01 → 06 regenerates Study 1 from `data/raw/`. For Study 2, run `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20` and then notebooks 07 → 13 (about 45 minutes, mostly tuning in 09).
+> `data/` and model binaries are gitignored. Re-running notebooks 01 → 06 regenerates Study 1 from `data/raw/`. For Study 2, run `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20` and then notebooks 07 → 15 (about 45 minutes, mostly tuning in 09).
 >
-> Notebook 14 needs a second dataset: `python -m simulator.run --sample-fraction 0.18 --oracle-reps 20 --out data/raw/study2_delays`. The simulator now records short payment delays, so rerunning the first command also fills in the days-past-due columns with them; the exact data behind notebooks 07-13 comes from tag `results-v2`.
+> The simulator records short payment delays (paid in full a few days late), and notebooks 07 → 15 all use that data. Notebook 14 also compares it with the original loan book without short delays: check out tag `results-v2` and run the first command with `--out data/raw/study2_original`. Tag `results-v2` holds the earlier Study 2 results on the original data.
 
 ---
 
@@ -78,21 +78,22 @@ sme-credit-risk-predictor/
 
 Study 1's data is a static, 24-month synthetic snapshot whose labels come from a near-linear generator. Study 2 tests the same questions on a loan book that behaves like real credit data:
 - **Real drivers.** It is simulated month by month from 2013 to 2025, driven by real Sri Lankan inflation, AWPR, USD/LKR, fuel and electricity prices, tourist arrivals, GDP, unemployment, district rainfall, 69 dated shocks and the CBSL relief timeline (`simulator/README.md`).
-- **Size.** It holds 97,773 quarterly snapshots (2016–2024), 47,572 applications, approved and declined (declined ones carry counterfactual outcomes), and 2.3 million monthly payment records.
+- **Size.** It holds 97,773 quarterly snapshots (2016–2024, including months paid in full but a few days late), 47,572 applications, approved and declined (declined ones carry counterfactual outcomes), and 2.3 million monthly payment records.
 - **Ceiling.** The true default probability of every snapshot is known (the oracle).
 
 The headline evaluation is a **crisis stress test**: models are frozen on 1 January 2022 (train 2016–19, calibrate 2020) and scored unchanged on 2022–24.
 
 | Finding | Evidence |
 |---|---|
-| Tree models beat logistic regression by a wide margin under stress | Champion XGBoost: crisis ROC-AUC 0.839, PR-AUC 0.544. Logistic regression: 0.773 / 0.421. The oracle: 0.953 / 0.802 (notebook 09) |
+| Tree models beat logistic regression by a wide margin under stress | Champion XGBoost: crisis ROC-AUC 0.840, PR-AUC 0.544. Logistic regression: 0.772 / 0.420. The oracle: 0.953 / 0.802 (notebook 09) |
 | The WoE scorecard is the best interpretable model | 0.833 / 0.520 (notebook 09) |
-| Every model under-predicts a crisis | Mean PD is 27–64% of the observed 2022 default rate (notebook 09) |
-| Macro data adds no ranking power | No significant gain for trees or EBM in any form. It harms logistic regression, except as a z-score against the past 36 months (notebooks 09, 10) |
-| Macro data modestly improves the PD level | Rolling backtest calibration error falls from 0.36–0.38 to 0.29–0.30 for tree models (notebook 10) |
-| Tree SHAP explanations track the true drivers | Spearman ρ = 0.87 with a truth surrogate; logistic regression coefficients reach 0.49 (notebook 12) |
-| Location can be dropped at no cost | ΔPR-AUC −0.0002 [−0.002, +0.002] (notebook 12) |
-| Training on approved loans only understates risk | 14% predicted vs 38% actual for declined applicants; parcelling raises this to 18% (notebook 12) |
+| Every model under-predicts a crisis | Mean PD is 27–67% of the observed 2022 default rate (notebook 09) |
+| Macro data adds no ranking power | Changes PR-AUC by under 0.005 for LightGBM and EBM in every form. It harms logistic regression, except as a z-score against the past 36 months (notebooks 09, 10) |
+| Macro data modestly improves the PD level | Rolling backtest calibration error falls from 0.35–0.39 to 0.30–0.34 for tree models (notebook 10) |
+| Tree SHAP explanations track the true drivers | Spearman ρ = 0.89 with a truth surrogate; logistic regression coefficients reach 0.51 (notebook 12) |
+| Location can be dropped at no cost | ΔPR-AUC −0.001 [−0.004, +0.001] (notebook 12) |
+| Training on approved loans only understates risk | 15% predicted vs 38% actual for declined applicants; parcelling raises this to 21% (notebook 12) |
+| Paying in full a few days late is not a missed instalment | The monotone behavioural model gives it 1.0% PD against 0.9% on time (4.5% before short delays were recorded; notebook 14) |
 | Fitted macro effects mix shock and policy | The two-stage model learns that a tourism collapse lowers PD, because 2020–21 came with moratoria (notebook 12) |
 
 Study 2's results describe how methods behave under realistic simulated conditions. They are not measurements of real Sri Lankan banks.
